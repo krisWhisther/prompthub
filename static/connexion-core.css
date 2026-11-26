@@ -1,0 +1,903 @@
+/* ============================================================
+   PromptHub - CONNEXION CORE
+   Noyau AI 3D pour les pages Connexion / Inscription
+   Animation CSS uniquement : aucun moteur 3D externe.
+   ============================================================ */
+
+/* ---------- Scène principale ---------- */
+
+.fond-tech {
+    isolation: isolate;
+}
+
+.noyau-ai-scene {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+
+    /* 75 % du diamètre de l'ancien halo */
+    width: min(45vmax, 90vw);
+    aspect-ratio: 1 / 1;
+
+    transform: translate(-50%, -50%);
+    transform-style: preserve-3d;
+
+    perspective: 900px;
+
+    pointer-events: none;
+    opacity: 0.82;
+}
+
+/* ---------- Aura lumineuse ---------- */
+
+.noyau-aura {
+    position: absolute;
+    inset: 15%;
+
+    border-radius: 50%;
+
+    background: radial-gradient(
+        circle,
+        rgba(124, 92, 255, 0.24) 0%,
+        rgba(38, 232, 255, 0.12) 35%,
+        rgba(124, 92, 255, 0.04) 60%,
+        transparent 75%
+    );
+
+    animation: noyau-respiration 6s ease-in-out infinite;
+
+    will-change: transform, opacity;
+}
+
+/* ---------- Orbites ---------- */
+
+.noyau-orbite {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+
+    width: 100%;
+    height: 36%;
+
+    border: 1px solid rgba(124, 92, 255, 0.65);
+    border-radius: 50%;
+
+    transform-style: preserve-3d;
+
+    box-shadow:
+        0 0 12px rgba(124, 92, 255, 0.12),
+        inset 0 0 12px rgba(38, 232, 255, 0.08);
+
+    will-change: transform;
+}
+
+/* Première orbite */
+
+.noyau-orbite-1 {
+    transform: translate(-50%, -50%) rotateX(68deg);
+
+    animation: noyau-rotation-1 18s linear infinite;
+}
+
+/* Deuxième orbite */
+
+.noyau-orbite-2 {
+    width: 92%;
+    height: 42%;
+
+    border-color: rgba(38, 232, 255, 0.65);
+
+    transform: translate(-50%, -50%) rotateX(68deg) rotateY(65deg);
+
+    animation: noyau-rotation-2 23s linear infinite;
+}
+
+/* Troisième orbite */
+
+.noyau-orbite-3 {
+    width: 82%;
+    height: 48%;
+
+    border-color: rgba(255, 79, 216, 0.45);
+
+    transform: translate(-50%, -50%) rotateX(68deg) rotateY(-65deg);
+
+    animation: noyau-rotation-3 27s linear infinite;
+}
+
+/* ---------- Particules orbitales ---------- */
+
+.noyau-particule {
+    position: absolute;
+    top: 50%;
+    left: 0;
+
+    width: 11px;
+    height: 11px;
+
+    border-radius: 50%;
+
+    background: var(--cyan);
+
+    box-shadow:
+        0 0 8px var(--cyan),
+        0 0 18px var(--cyan),
+        0 0 30px rgba(38, 232, 255, 0.6);
+
+    transform: translateY(-50%);
+}
+
+.noyau-orbite-2 .noyau-particule {
+    width: 8px;
+    height: 8px;
+
+    background: var(--accent-clair);
+
+    box-shadow:
+        0 0 8px var(--accent),
+        0 0 20px var(--accent);
+}
+
+.noyau-orbite-3 .noyau-particule {
+    width: 7px;
+    height: 7px;
+
+    background: var(--magenta);
+
+    box-shadow:
+        0 0 8px var(--magenta),
+        0 0 18px var(--magenta);
+}
+
+/* ---------- Noyau central ---------- */
+
+.noyau-coeur {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+
+    width: 200px;
+    height: 200px;
+
+    border-radius: 50%;
+
+    transform: translate(-50%, -50%);
+
+    background: radial-gradient(
+        circle at 35% 30%,
+        #ffffff 0%,
+        #b9a6ff 8%,
+        #7955ff 28%,
+        #33216e 55%,
+        #10132d 78%,
+        transparent 100%
+    );
+
+    box-shadow:
+        0 0 18px rgba(124, 92, 255, 0.8),
+        0 0 45px rgba(124, 92, 255, 0.5),
+        0 0 90px rgba(38, 232, 255, 0.24);
+
+    animation: noyau-flottement 5s ease-in-out infinite;
+
+    will-change: transform;
+}
+
+/* Sphère intérieure */
+
+.noyau-coeur-interne {
+    position: absolute;
+    inset: 17%;
+
+    border-radius: 50%;
+
+    background: radial-gradient(
+        circle at 35% 30%,
+        #ffffff,
+        #b9f5ff 12%,
+        #36dafa 35%,
+        #4d36bd 75%
+    );
+
+    box-shadow:
+        0 0 15px rgba(38, 232, 255, 0.8),
+        inset -8px -8px 18px rgba(20, 10, 70, 0.5);
+
+    opacity: 0.9;
+}
+
+/* Reflet lumineux */
+
+.noyau-reflet {
+    position: absolute;
+
+    top: 17%;
+    left: 22%;
+
+    width: 27%;
+    height: 17%;
+
+    border-radius: 50%;
+
+    background: rgba(255, 255, 255, 0.85);
+
+    filter: blur(5px);
+
+    transform: rotate(-35deg);
+}
+
+/* ---------- Anneau extérieur ---------- */
+
+.noyau-anneau-externe {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+
+    width: 72%;
+    height: 72%;
+
+    border: 1px solid rgba(38, 232, 255, 0.22);
+
+    border-radius: 50%;
+
+    box-shadow:
+        0 0 20px rgba(38, 232, 255, 0.08),
+        inset 0 0 20px rgba(124, 92, 255, 0.08);
+
+    transform: translate(-50%, -50%) rotateX(72deg);
+
+    animation: noyau-rotation-externe 35s linear infinite;
+}
+
+/* ---------- Animations ---------- */
+
+@keyframes noyau-rotation-1 {
+    from {
+        transform: translate(-50%, -50%) rotateX(68deg) rotateZ(0deg);
+    }
+
+    to {
+        transform: translate(-50%, -50%) rotateX(68deg) rotateZ(360deg);
+    }
+}
+
+@keyframes noyau-rotation-2 {
+    from {
+        transform: translate(-50%, -50%) rotateX(68deg) rotateY(65deg) rotateZ(0deg);
+    }
+
+    to {
+        transform: translate(-50%, -50%) rotateX(68deg) rotateY(65deg) rotateZ(-360deg);
+    }
+}
+
+@keyframes noyau-rotation-3 {
+    from {
+        transform: translate(-50%, -50%) rotateX(68deg) rotateY(-65deg) rotateZ(0deg);
+    }
+
+    to {
+        transform: translate(-50%, -50%) rotateX(68deg) rotateY(-65deg) rotateZ(360deg);
+    }
+}
+
+@keyframes noyau-rotation-externe {
+    from {
+        transform: translate(-50%, -50%) rotateX(72deg) rotateZ(0deg);
+    }
+
+    to {
+        transform: translate(-50%, -50%) rotateX(72deg) rotateZ(-360deg);
+    }
+}
+
+@keyframes noyau-flottement {
+    0%,
+    100% {
+        transform: translate(-50%, -50%) scale(1);
+    }
+
+    50% {
+        transform: translate(-50%, -53%) scale(1.06);
+    }
+}
+
+@keyframes noyau-respiration {
+    0%,
+    100% {
+        opacity: 0.55;
+        transform: scale(0.94);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.08);
+    }
+}
+
+/* ---------- Adaptation au thème clair ---------- */
+
+:root[data-theme="light"] .noyau-ai-scene {
+    opacity: 0.58;
+}
+
+:root[data-theme="light"] .noyau-orbite {
+    border-color: rgba(90, 56, 240, 0.42);
+}
+
+:root[data-theme="light"] .noyau-aura {
+    background: radial-gradient(
+        circle,
+        rgba(90, 56, 240, 0.18),
+        rgba(14, 116, 144, 0.10) 40%,
+        transparent 75%
+    );
+}
+
+/* ---------- Petits écrans ---------- */
+
+@media (max-width: 650px) {
+    .noyau-ai-scene {
+        width: min(45vmax, 82vw);
+        opacity: 0.62;
+    }
+
+    .noyau-coeur {
+        width: 105px;
+        height: 105px;
+    }
+}
+
+/* ---------- Accessibilité et performances ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .noyau-aura,
+    .noyau-orbite-1,
+    .noyau-orbite-2,
+    .noyau-orbite-3,
+    .noyau-coeur,
+    .noyau-anneau-externe {
+        animation: none !important;
+    }
+}
+
+/* ==========================================================
+   PROMPTHUB — AMÉLIORATION DU NOYAU AI
+   Particules, luminosité et profondeur
+   ========================================================== */
+
+/* Deux champs de particules discrets autour du noyau */
+.noyau-ai-scene::before,
+.noyau-ai-scene::after {
+    content: "";
+    position: absolute;
+    inset: -8%;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    background:
+        radial-gradient(circle, rgba(38, 232, 255, 0.9) 1px, transparent 2px)
+            12% 24% / 100% 100% no-repeat,
+        radial-gradient(circle, rgba(124, 92, 255, 0.9) 1.5px, transparent 2.5px)
+            82% 18% / 100% 100% no-repeat,
+        radial-gradient(circle, rgba(255, 79, 216, 0.8) 1px, transparent 2px)
+            75% 78% / 100% 100% no-repeat,
+        radial-gradient(circle, rgba(38, 232, 255, 0.8) 1px, transparent 2px)
+            20% 82% / 100% 100% no-repeat;
+    opacity: 0.65;
+    animation: noyau-poussiere 12s ease-in-out infinite;
+}
+
+.noyau-ai-scene::after {
+    inset: -14%;
+    opacity: 0.35;
+    transform: rotate(45deg);
+    animation: noyau-poussiere-2 17s ease-in-out infinite;
+}
+
+/* Renforcement discret de la lumière des orbites */
+.noyau-orbite {
+    filter: drop-shadow(0 0 4px rgba(124, 92, 255, 0.25));
+}
+
+/* Les petites particules déjà présentes sur les orbites */
+.noyau-particule {
+    filter:
+        drop-shadow(0 0 5px rgba(38, 232, 255, 0.9))
+        drop-shadow(0 0 10px rgba(124, 92, 255, 0.6));
+}
+
+/* Pulsation lumineuse du noyau central */
+.noyau-coeur {
+    box-shadow:
+        0 0 18px rgba(124, 92, 255, 0.45),
+        0 0 42px rgba(38, 232, 255, 0.2),
+        inset 0 0 20px rgba(255, 255, 255, 0.12);
+}
+
+/* Animations des particules */
+@keyframes noyau-poussiere {
+    0%, 100% {
+        opacity: 0.35;
+        transform: rotate(0deg) scale(0.96);
+    }
+
+    50% {
+        opacity: 0.75;
+        transform: rotate(12deg) scale(1.03);
+    }
+}
+
+@keyframes noyau-poussiere-2 {
+    0%, 100% {
+        opacity: 0.2;
+        transform: rotate(45deg) scale(0.98);
+    }
+
+    50% {
+        opacity: 0.5;
+        transform: rotate(58deg) scale(1.04);
+    }
+}
+
+/* Respect des préférences de réduction des animations */
+@media (prefers-reduced-motion: reduce) {
+    .noyau-ai-scene::before,
+    .noyau-ai-scene::after {
+        animation: none !important;
+    }
+}
+
+/* ==========================================================
+   PROMPTHUB — ADAPTATION DU NOYAU AUX THÈMES
+   ========================================================== */
+
+/* ---------- THÈME SOMBRE ---------- */
+
+:root[data-theme="dark"] .noyau-ai-scene {
+    opacity: 0.88;
+}
+
+:root[data-theme="dark"] .noyau-aura {
+    opacity: 1;
+}
+
+:root[data-theme="dark"] .noyau-orbite {
+    box-shadow:
+        0 0 14px rgba(124, 92, 255, 0.18),
+        inset 0 0 12px rgba(38, 232, 255, 0.08);
+}
+
+:root[data-theme="dark"] .noyau-coeur {
+    filter: brightness(1.08);
+}
+
+
+/* ---------- THÈME CLAIR ---------- */
+
+:root[data-theme="light"] .noyau-ai-scene {
+    opacity: 0.68;
+}
+
+:root[data-theme="light"] .noyau-aura {
+    background: radial-gradient(
+        circle,
+        rgba(90, 56, 240, 0.19) 0%,
+        rgba(14, 116, 144, 0.11) 35%,
+        rgba(90, 56, 240, 0.035) 60%,
+        transparent 75%
+    );
+}
+
+:root[data-theme="light"] .noyau-orbite {
+    border-color: rgba(90, 56, 240, 0.55);
+    box-shadow:
+        0 0 10px rgba(90, 56, 240, 0.12),
+        inset 0 0 10px rgba(14, 116, 144, 0.07);
+}
+
+:root[data-theme="light"] .noyau-orbite-2 {
+    border-color: rgba(14, 116, 144, 0.65);
+}
+
+:root[data-theme="light"] .noyau-orbite-3 {
+    border-color: rgba(194, 35, 143, 0.42);
+}
+
+:root[data-theme="light"] .noyau-coeur {
+    filter: brightness(0.94);
+    box-shadow:
+        0 0 16px rgba(90, 56, 240, 0.22),
+        0 0 36px rgba(14, 116, 144, 0.13),
+        inset 0 0 18px rgba(255, 255, 255, 0.3);
+}
+
+:root[data-theme="light"] .noyau-particule {
+    filter:
+        drop-shadow(0 0 4px rgba(14, 116, 144, 0.8))
+        drop-shadow(0 0 8px rgba(90, 56, 240, 0.4));
+}
+
+:root[data-theme="light"] .noyau-ai-scene::before,
+:root[data-theme="light"] .noyau-ai-scene::after {
+    opacity: 0.42;
+}
+
+
+/* ---------- TRANSITION ENTRE LES THÈMES ---------- */
+
+.noyau-aura,
+.noyau-orbite,
+.noyau-coeur,
+.noyau-particule {
+    transition:
+        opacity 0.4s ease,
+        filter 0.4s ease,
+        box-shadow 0.4s ease,
+        border-color 0.4s ease;
+}
+
+/* ==========================================================
+   PROMPTHUB — PHASE 3
+   FLUIDITÉ ET OPTIMISATION DU NOYAU AI
+   ========================================================== */
+
+/* Isolation de la scène pour limiter les recalculs graphiques */
+.noyau-ai-scene {
+    contain: layout paint style;
+    isolation: isolate;
+    backface-visibility: hidden;
+}
+
+/* Optimisation des éléments orbitaux */
+.noyau-orbite,
+.noyau-coeur,
+.noyau-anneau-externe,
+.noyau-particule {
+    backface-visibility: hidden;
+    transform-style: preserve-3d;
+}
+
+/* Réduction des effets coûteux sur les petits écrans */
+@media (max-width: 650px) {
+    .noyau-ai-scene::before,
+    .noyau-ai-scene::after {
+        opacity: 0.25;
+    }
+
+    .noyau-orbite {
+        filter: drop-shadow(0 0 2px rgba(124, 92, 255, 0.2));
+    }
+
+    .noyau-particule {
+        filter: drop-shadow(0 0 4px rgba(38, 232, 255, 0.6));
+    }
+}
+
+/* Mise en pause lorsque l'onglet est inactif */
+html.page-inactive .noyau-ai-scene,
+html.page-inactive .noyau-ai-scene *,
+html.page-inactive .noyau-ai-scene::before,
+html.page-inactive .noyau-ai-scene::after {
+    animation-play-state: paused !important;
+}
+
+/* Respect des préférences de réduction des animations */
+@media (prefers-reduced-motion: reduce) {
+    .noyau-ai-scene,
+    .noyau-ai-scene *,
+    .noyau-ai-scene::before,
+    .noyau-ai-scene::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* ==========================================================
+   PROMPTHUB — PHASE 4
+   PROFONDEUR ET RÉALISME DU NOYAU AI
+   ========================================================== */
+
+/* Surface principale du noyau */
+.noyau-coeur {
+    position: relative;
+    overflow: hidden;
+    border-radius: 50%;
+
+    background:
+        radial-gradient(
+            circle at 32% 25%,
+            rgba(255, 255, 255, 0.95) 0%,
+            rgba(151, 128, 255, 0.85) 8%,
+            rgba(93, 59, 220, 0.8) 28%,
+            rgba(20, 22, 65, 0.96) 65%,
+            rgba(5, 12, 30, 1) 100%
+        );
+
+    border: 1px solid rgba(180, 170, 255, 0.7);
+
+    box-shadow:
+        0 0 18px rgba(124, 92, 255, 0.6),
+        0 0 45px rgba(38, 232, 255, 0.25),
+        inset -12px -15px 25px rgba(0, 0, 0, 0.55),
+        inset 8px 8px 20px rgba(255, 255, 255, 0.2);
+
+    animation: noyau-energie 5s ease-in-out infinite;
+}
+
+/* Couche lumineuse interne */
+.noyau-coeur::before {
+    content: "";
+    position: absolute;
+    inset: 12%;
+    border-radius: 50%;
+
+    background:
+        conic-gradient(
+            from 0deg,
+            transparent,
+            rgba(38, 232, 255, 0.65),
+            transparent,
+            rgba(181, 92, 255, 0.7),
+            transparent
+        );
+
+    filter: blur(7px);
+    opacity: 0.8;
+
+    animation: noyau-flux 8s linear infinite;
+}
+
+/* Reflet de surface */
+.noyau-coeur::after {
+    content: "";
+    position: absolute;
+    top: 8%;
+    left: 18%;
+
+    width: 38%;
+    height: 22%;
+
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.65);
+    filter: blur(8px);
+    transform: rotate(-35deg);
+    opacity: 0.65;
+}
+
+/* Animation énergétique */
+@keyframes noyau-energie {
+    0%, 100% {
+        transform: scale(0.96);
+        box-shadow:
+            0 0 18px rgba(124, 92, 255, 0.5),
+            0 0 38px rgba(38, 232, 255, 0.2),
+            inset -12px -15px 25px rgba(0, 0, 0, 0.55),
+            inset 8px 8px 20px rgba(255, 255, 255, 0.2);
+    }
+
+    50% {
+        transform: scale(1.04);
+        box-shadow:
+            0 0 25px rgba(124, 92, 255, 0.75),
+            0 0 55px rgba(38, 232, 255, 0.35),
+            inset -12px -15px 25px rgba(0, 0, 0, 0.45),
+            inset 8px 8px 24px rgba(255, 255, 255, 0.3);
+    }
+}
+
+@keyframes noyau-flux {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Adaptation au thème clair */
+:root[data-theme="light"] .noyau-coeur {
+    background:
+        radial-gradient(
+            circle at 32% 25%,
+            #ffffff 0%,
+            #c9c0ff 15%,
+            #8d7af5 42%,
+            #40358f 100%
+        );
+
+    border-color: rgba(90, 56, 240, 0.55);
+}
+
+/* Respect des préférences d'accessibilité */
+@media (prefers-reduced-motion: reduce) {
+    .noyau-coeur,
+    .noyau-coeur::before {
+        animation: none !important;
+    }
+}
+
+/* ==========================================================
+   PROMPTHUB — CORRECTION DU NOYAU CENTRAL
+   Centrage + dimensions personnalisées
+   ========================================================== */
+
+.noyau-coeur {
+    position: absolute;
+
+    top: 50%;
+    left: 50%;
+
+    width: 250px;
+    height: 250px;
+
+    margin: 0;
+
+    transform: translate(-50%, -50%);
+}
+
+/* Correction de l'animation : conserver le centrage */
+@keyframes noyau-energie {
+    0%, 100% {
+        transform: translate(-50%, -50%) scale(0.96);
+
+        box-shadow:
+            0 0 18px rgba(124, 92, 255, 0.5),
+            0 0 38px rgba(38, 232, 255, 0.2),
+            inset -12px -15px 25px rgba(0, 0, 0, 0.55),
+            inset 8px 8px 20px rgba(255, 255, 255, 0.2);
+    }
+
+    50% {
+        transform: translate(-50%, -50%) scale(1.04);
+
+        box-shadow:
+            0 0 25px rgba(124, 92, 255, 0.75),
+            0 0 55px rgba(38, 232, 255, 0.35),
+            inset -12px -15px 25px rgba(0, 0, 0, 0.45),
+            inset 8px 8px 24px rgba(255, 255, 255, 0.3);
+    }
+}
+
+/* ==========================================================
+   PROMPTHUB — PHASE 5
+   INTERACTION 3D AVEC LA SOURIS
+   ========================================================== */
+
+.noyau-ai-scene {
+    transform:
+        translate3d(
+            calc(-50% + var(--noyau-x, 0px)),
+            calc(-50% + var(--noyau-y, 0px)),
+            0
+        )
+        rotateX(var(--noyau-tilt-y, 0deg))
+        rotateY(var(--noyau-tilt-x, 0deg));
+
+    transform-style: preserve-3d;
+}
+
+/* Retour progressif au repos */
+.noyau-ai-scene.noyau-repos {
+    transition: transform 0.6s ease-out;
+}
+
+/* Pas d'interaction animée sur les appareils tactiles */
+@media (hover: none), (prefers-reduced-motion: reduce) {
+    .noyau-ai-scene {
+        transform: translate(-50%, -50%);
+    }
+}
+
+/* ==========================================================
+   PROMPTHUB — PHASE 6
+   SYNCHRONISATION ÉNERGÉTIQUE DU NOYAU AI
+   ========================================================== */
+
+/* ---------- 1. Énergie des orbites ---------- */
+
+.noyau-orbite {
+    filter: drop-shadow(0 0 5px rgba(124, 92, 255, 0.4));
+    transition: filter 0.4s ease, opacity 0.4s ease;
+}
+
+:root[data-theme="dark"] .noyau-orbite {
+    filter: drop-shadow(0 0 6px rgba(38, 232, 255, 0.35));
+}
+
+:root[data-theme="light"] .noyau-orbite {
+    filter: drop-shadow(0 0 5px rgba(90, 56, 240, 0.3));
+}
+
+
+/* ---------- 2. Pulsation des particules ---------- */
+
+.noyau-particule {
+    animation: noyau-particule-energie 2.8s ease-in-out infinite;
+}
+
+.noyau-orbite-2 .noyau-particule {
+    animation-delay: -0.9s;
+}
+
+.noyau-orbite-3 .noyau-particule {
+    animation-delay: -1.8s;
+}
+
+@keyframes noyau-particule-energie {
+    0%, 100% {
+        opacity: 0.65;
+        filter: brightness(0.8);
+    }
+
+    50% {
+        opacity: 1;
+        filter: brightness(1.8);
+    }
+}
+
+
+/* ---------- 3. Respiration de l'aura ---------- */
+
+.noyau-aura {
+    animation:
+        noyau-aura-energie 6s ease-in-out infinite;
+}
+
+@keyframes noyau-aura-energie {
+    0%, 100% {
+        opacity: 0.7;
+        filter: blur(8px);
+    }
+
+    50% {
+        opacity: 1;
+        filter: blur(13px);
+    }
+}
+
+
+/* ---------- 4. Résonance de l'anneau externe ---------- */
+
+.noyau-anneau-externe {
+    animation:
+        noyau-anneau-energie 7s ease-in-out infinite;
+}
+
+@keyframes noyau-anneau-energie {
+    0%, 100% {
+        opacity: 0.55;
+        filter: brightness(0.85);
+    }
+
+    50% {
+        opacity: 1;
+        filter: brightness(1.4);
+    }
+}
+
+
+/* ---------- 6. Optimisation mobile ---------- */
+
+@media (max-width: 650px) {
+    .noyau-orbite,
+    .noyau-particule,
+    .noyau-aura,
+    .noyau-anneau-externe {
+        animation-duration: 7s;
+    }
+}
+
+
+/* ---------- 7. Accessibilité ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .noyau-orbite,
+    .noyau-particule,
+    .noyau-aura,
+    .noyau-anneau-externe {
+        animation: none !important;
+    }
+}
+

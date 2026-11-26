@@ -25,7 +25,6 @@ const boutonIdee = document.getElementById("bouton-idee");
 const texteIdee = document.getElementById("texte-idee");
 const statTotal = document.getElementById("stat-total");
 const statTop = document.getElementById("stat-top");
-const statLikes = document.getElementById("stat-likes");
 
 const barreNavigation = document.getElementById("entete");
 const boutonMenu = document.getElementById("bouton-menu");
@@ -33,6 +32,7 @@ const menuNavigation = document.getElementById("menu-navigation");
 const lienBibliotheque = document.getElementById("lien-bibliotheque");
 const lienBibliothequeComplete = document.getElementById("lien-bibliotheque-complete");
 const lienMessagerie = document.getElementById("lien-messagerie");
+const lienMessagerieSection = document.getElementById("lien-messagerie-section");
 const lienConnexion = document.getElementById("lien-connexion");
 const blocCompteEntete = document.getElementById("bloc-compte-entete");
 const nomUtilisateurAffiche = document.getElementById("nom-utilisateur-affiche");
@@ -162,7 +162,6 @@ async function chargerStats() {
     try {
         const stats = await appelerApi(URL_STATS);
         statTotal.textContent = stats.total_prompts;
-        statLikes.textContent = stats.total_likes;
 
         if (stats.par_categorie.length > 0) {
             const premiere = stats.par_categorie[0];
@@ -271,7 +270,8 @@ menuNavigation.querySelectorAll("a, button").forEach((element) => {
 // les deux.
 protegerLien(lienBibliotheque, "/bibliotheque");
 protegerLien(lienBibliothequeComplete, "/bibliotheque");
-protegerLien(lienMessagerie, "/#messagerie");
+protegerLien(lienMessagerie, "/messagerie");
+protegerLien(lienMessagerieSection, "/messagerie");
 
 // Compte : connexion, déconnexion ----------
 // Affiche l'état "connecté" ou "déconnecté" sur toute la page. Le rôle admin

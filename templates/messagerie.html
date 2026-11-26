@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <script>
+        // Reprend le thème choisi sur les autres pages (même clé que CLE_THEME dans
+        // script.js), avant même l'affichage, pour éviter un flash de la mauvaise couleur.
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem("prompthub-theme") === "light" ? "light" : "dark";
+        } catch (erreur) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PromptHub : la messagerie des membres, en direct.">
+    <title>Messagerie — PromptHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='messagerie.css') }}">
+    <script src="{{ url_for('static', filename='messagerie.js') }}" defer></script>
+</head>
+<body class="page-messagerie">
+
+    <header class="entete entete-compacte" id="entete">
+        <a class="logo" href="/" aria-label="PromptHub, accueil">
+            <span class="logo-pastille" aria-hidden="true">✦</span>
+            PromptHub
+        </a>
+
+        <div class="entete-droite">
+            <a class="bouton bouton-discret" href="/bibliotheque">Bibliothèque</a>
+            <button id="bouton-theme" class="bouton bouton-discret" type="button">Mode clair</button>
+            <div class="bloc-compte-entete">
+                <span id="nom-utilisateur-affiche" class="nom-utilisateur-affiche"></span>
+                <span id="badge-admin" class="badge badge-admin" hidden>Admin</span>
+                <button id="bouton-deconnexion" class="bouton bouton-discret" type="button">Se déconnecter</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="msg-page">
+        <div class="msg-app" id="msg-app">
+
+            <!-- Colonne de gauche : la liste de mes conversations. -->
+            <aside class="msg-volet-liste" aria-label="Mes conversations">
+                <div class="msg-liste-entete">
+                    <h1>Messages</h1>
+                    <button id="bouton-nouvelle-conversation" class="bouton bouton-principal" type="button">+ Nouveau</button>
+                </div>
+
+                <p id="etat-connexion" class="msg-etat-connexion" role="status" hidden>Reconnexion en cours…</p>
+
+                <div class="msg-recherche">
+                    <input id="recherche-conversations" type="search" placeholder="Rechercher une conversation…" autocomplete="off" aria-label="Rechercher une conversation">
+                </div>
+
+                <ul id="liste-conversations" class="msg-liste"></ul>
+                <p id="liste-vide" class="msg-liste-vide" hidden></p>
+            </aside>
+
+            <!-- Colonne de droite : la conversation ouverte. -->
+            <section class="msg-volet-fil" aria-label="Conversation">
+
+                <div id="fil-accueil" class="msg-accueil">
+                    <span class="msg-accueil-icone" aria-hidden="true">✉️</span>
+                    <h2>Tes messages</h2>
+                    <p class="texte-doux">Choisis une conversation à gauche, ou démarre-en une nouvelle avec un membre ou un groupe.</p>
+                    <button id="bouton-accueil-nouvelle" class="bouton bouton-principal" type="button">+ Nouvelle conversation</button>
+                </div>
+
+                <div id="fil-actif" class="msg-fil-actif" hidden>
+                    <div class="msg-fil-entete">
+                        <button id="bouton-retour" class="msg-bouton-rond msg-retour" type="button" aria-label="Retour à la liste">←</button>
+                        <button id="entete-conversation" class="msg-fil-titre" type="button" aria-label="Voir les informations de la conversation">
+                            <span id="fil-avatar"></span>
+                            <span class="msg-fil-textes">
+                                <span id="fil-titre" class="msg-fil-nom"></span>
+                                <span id="fil-statut" class="msg-fil-statut"></span>
+                            </span>
+                        </button>
+                        <button id="bouton-infos-conversation" class="msg-bouton-rond" type="button" aria-label="Informations de la conversation">ⓘ</button>
+                    </div>
+
+                    <div class="msg-fil-zone">
+                        <div id="fil-messages" class="msg-fil-messages" role="log" aria-live="polite" aria-label="Messages" tabindex="0"></div>
+                        <button id="bouton-bas" class="msg-bouton-bas" type="button" hidden>
+                            <span aria-hidden="true">↓</span>
+                            <span id="bouton-bas-texte">Nouveaux messages</span>
+                        </button>
+                    </div>
+
+                    <p id="indicateur-frappe" class="msg-frappe" aria-live="polite"></p>
+                    <p id="notice-fil" class="msg-notice" role="alert" hidden></p>
+
+                    <div id="contexte-prompt" class="msg-piece-jointe" hidden>
+                        <span class="msg-piece-icone" aria-hidden="true">📎</span>
+                        <span class="msg-piece-textes">
+                            <span class="msg-piece-legende">Prompt joint au message</span>
+                            <span id="contexte-prompt-titre" class="msg-piece-titre"></span>
+                        </span>
+                        <button id="bouton-retirer-contexte" class="msg-bouton-rond msg-petit" type="button" aria-label="Retirer le prompt joint">✕</button>
+                    </div>
+
+                    <div id="apercu-image" class="msg-piece-jointe" hidden>
+                        <img id="apercu-image-miniature" class="msg-miniature" alt="Aperçu de l'image à envoyer">
+                        <span class="msg-piece-textes">
+                            <span class="msg-piece-legende">Image jointe</span>
+                            <span id="apercu-image-nom" class="msg-piece-titre"></span>
+                        </span>
+                        <button id="bouton-retirer-image" class="msg-bouton-rond msg-petit" type="button" aria-label="Retirer l'image">✕</button>
+                    </div>
+
+                    <form id="formulaire-envoi" class="msg-composeur" novalidate>
+                        <button id="bouton-image" class="msg-bouton-rond" type="button" aria-label="Joindre une image" title="Joindre une image">📎</button>
+                        <input id="champ-image" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+                        <textarea id="champ-message" rows="1" maxlength="2000" placeholder="Écris un message…" aria-label="Ton message"></textarea>
+                        <button id="bouton-envoyer" class="bouton bouton-principal" type="submit">Envoyer</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Fenêtre "Nouvelle conversation" : un membre (privé) ou plusieurs (groupe). -->
+    <div class="modale" id="modale-nouvelle" hidden>
+        <div class="modale-fond" data-fermer-modale></div>
+        <div class="modale-carte" role="dialog" aria-modal="true" aria-labelledby="titre-modale-nouvelle">
+            <button type="button" class="modale-fermer" data-fermer-modale aria-label="Fermer">✕</button>
+            <h2 id="titre-modale-nouvelle">Nouvelle conversation</h2>
+
+            <div class="msg-onglets" role="tablist">
+                <button class="msg-onglet actif" type="button" role="tab" aria-selected="true" data-panneau="panneau-membre">Un membre</button>
+                <button class="msg-onglet" type="button" role="tab" aria-selected="false" data-panneau="panneau-groupe">Un groupe</button>
+            </div>
+
+            <div id="panneau-membre" class="msg-panneau">
+                <div class="champ">
+                    <label for="recherche-membre">Chercher un membre</label>
+                    <input id="recherche-membre" type="search" placeholder="Pseudo…" autocomplete="off">
+                </div>
+                <ul id="resultats-membre" class="msg-membres"></ul>
+            </div>
+
+            <div id="panneau-groupe" class="msg-panneau" hidden>
+                <div class="champ">
+                    <label for="nom-groupe">Nom du groupe</label>
+                    <input id="nom-groupe" type="text" minlength="2" maxlength="60" placeholder="Ex : Équipe marketing" autocomplete="off">
+                </div>
+                <ul id="puces-groupe" class="msg-puces" aria-label="Membres choisis"></ul>
+                <div class="champ">
+                    <label for="recherche-groupe">Ajouter des membres</label>
+                    <input id="recherche-groupe" type="search" placeholder="Pseudo…" autocomplete="off">
+                </div>
+                <ul id="resultats-groupe" class="msg-membres"></ul>
+                <div class="ligne-envoi">
+                    <button id="bouton-creer-groupe" class="bouton bouton-principal" type="button">Créer le groupe</button>
+                    <p id="message-groupe" class="message" role="status"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fenêtre "Infos" d'une conversation (le contenu est construit par messagerie.js). -->
+    <div class="modale" id="modale-infos" hidden>
+        <div class="modale-fond" data-fermer-modale></div>
+        <div class="modale-carte" role="dialog" aria-modal="true" aria-label="Informations de la conversation">
+            <button type="button" class="modale-fermer" data-fermer-modale aria-label="Fermer">✕</button>
+            <div id="contenu-infos" class="msg-infos"></div>
+        </div>
+    </div>
+
+    <!-- Fenêtre "Infos du message" : qui l'a reçu, qui l'a lu, et à quelle heure. -->
+    <div class="modale" id="modale-infos-message" hidden>
+        <div class="modale-fond" data-fermer-modale></div>
+        <div class="modale-carte" role="dialog" aria-modal="true" aria-label="Infos du message">
+            <button type="button" class="modale-fermer" data-fermer-modale aria-label="Fermer">✕</button>
+            <div id="contenu-infos-message" class="msg-infos"></div>
+        </div>
+    </div>
+
+    <!-- Image en grand. -->
+    <div class="msg-lightbox" id="lightbox" hidden>
+        <button type="button" class="modale-fermer" id="bouton-fermer-lightbox" aria-label="Fermer l'image">✕</button>
+        <img id="lightbox-image" alt="Image du message, en grand">
+    </div>
+
+</body>
+</html>

@@ -6,7 +6,10 @@
     <meta name="description" content="PromptHub : une bibliothèque de prompts IA à copier, partager et noter.">
     <title>PromptHub</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='slogan.css') }}">    
     <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='pastille-messagerie.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='slogan.js') }}" defer></script>    
 </head>
 <body>
 
@@ -20,7 +23,7 @@
             <nav id="menu-navigation" class="menu-navigation" hidden>
                 <a href="/bibliotheque" id="lien-bibliotheque" data-protege="true">Bibliothèque</a>
                 <a href="#comment-ca-marche">Comment ça marche</a>
-                <a href="#messagerie" id="lien-messagerie" data-protege="true">Messagerie</a>
+                <a href="/messagerie" id="lien-messagerie" data-protege="true">Messagerie <span class="pastille-non-lus" data-pastille-messagerie hidden></span></a>
                 <button id="bouton-theme" type="button">Mode clair</button>
             </nav>
         </div>
@@ -61,11 +64,9 @@
                 <p class="texte-doux petit" id="stat-top">Chargement...</p>
             </article>
 
-            <article class="tuile tuile-likes">
-                <p class="etiquette">Favoris</p>
-                <p class="stat-nombre" id="stat-likes">0</p>
-                <p class="texte-doux petit">Merci à la communauté</p>
-            </article>
+            <div class="tuile-slogan" id="slogan" role="img" aria-label="Imaginez. Créez. Innovez.">
+                <span class="slogan-secours" aria-hidden="true">Imaginez. Créez. Innovez.</span>
+            </div>
 
             <article class="tuile tuile-idee">
                 <p class="etiquette">Idée du moment (serveur Java)</p>
@@ -110,16 +111,21 @@
                 </article>
                 <article class="etape">
                     <p class="etape-numero">4</p>
-                    <h3>Échange (bientôt)</h3>
-                    <p class="texte-doux">Une messagerie arrive pour discuter des prompts et partager des idées avec la communauté.</p>
+                    <h3>Échange en direct</h3>
+                    <p class="texte-doux">Écris en privé à l'auteur d'un prompt ou crée un groupe : les messages arrivent instantanément, avec les accusés de lecture.</p>
                 </article>
             </div>
         </section>
 
-        <!-- Section protégée : son contenu réel arrive avec la messagerie (prochaine phase). -->
+        <!-- Présentation de la messagerie. La messagerie elle-même est sur sa propre page
+             (/messagerie), réservée aux membres connectés : le bouton y mène. -->
         <section id="messagerie" class="section-info" aria-labelledby="titre-messagerie">
             <h2 id="titre-messagerie">Messagerie</h2>
-            <p class="texte-doux">La messagerie entre membres arrive bientôt. Reviens ici une fois connecté !</p>
+            <p class="texte-doux">
+                Discute en privé avec un membre ou crée un groupe. Les messages arrivent en direct,
+                tu vois quand l'autre écrit, et tu peux joindre des images.
+            </p>
+            <a class="bouton bouton-principal" href="/messagerie" id="lien-messagerie-section">Ouvrir la messagerie</a>
         </section>
 
     </main>

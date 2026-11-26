@@ -83,14 +83,7 @@ function afficherMessage(element, texte, type) {
 // Envoie vers la page d'où le visiteur venait avant d'être redirigé ici
 // (voir redirigerVersConnexion dans script.js), ou l'accueil par défaut.
 function redirectionApresConnexion() {
-    let destination = "/";
-    try {
-        destination = sessionStorage.getItem(CLE_REDIRECTION) || "/";
-        sessionStorage.removeItem(CLE_REDIRECTION);
-    } catch (erreur) {
-        destination = "/";
-    }
-    window.location.href = destination;
+    window.location.href = "/bienvenue";
 }
 
 // ---------- 4. Validation (miroir des règles du serveur, voir app.py) ----------
@@ -405,3 +398,56 @@ boutonRenvoyerCode.addEventListener("click", async () => {
         afficherMessage(messageVerification, erreur.message, "erreur");
     }
 });
+
+
+// ---------- 11. Changement de thème ----------
+
+const boutonThemeConnexion = document.getElementById("bouton-theme-connexion");
+const iconeThemeConnexion = document.getElementById("icone-theme-connexion");
+const texteThemeConnexion = document.getElementById("texte-theme-connexion");
+
+const CLE_THEME = "prompthub-theme";
+
+function actualiserBoutonThemeConnexion() {
+    const theme = document.documentElement.dataset.theme;
+
+    if (theme === "dark") {
+        iconeThemeConnexion.textContent = "";
+        texteThemeConnexion.textContent = "Mode clair";
+        boutonThemeConnexion.setAttribute("aria-label", "Activer le mode clair");
+    } else {
+        iconeThemeConnexion.textContent = "";
+        texteThemeConnexion.textContent = "Mode sombre";
+        boutonThemeConnexion.setAttribute("aria-label", "Activer le mode sombre");
+    }
+}
+
+if (boutonThemeConnexion) {
+
+    boutonThemeConnexion.addEventListener("click", () => {
+        const themeActuel = document.documentElement.dataset.theme;
+        const nouveauTheme = themeActuel === "dark" ? "light" : "dark";
+
+        document.documentElement.dataset.theme = nouveauTheme;
+
+        try {
+            localStorage.setItem(CLE_THEME, nouveauTheme);
+        } catch (erreur) {
+            // Le thème reste modifiable même sans stockage disponible.
+        }
+
+        actualiserBoutonThemeConnexion();
+    });
+
+    // Synchronisation avec les autres onglets ouverts.
+    window.addEventListener("storage", (evenement) => {
+        if (evenement.key === CLE_THEME) {
+            document.documentElement.dataset.theme =
+                evenement.newValue === "light" ? "light" : "dark";
+
+            actualiserBoutonThemeConnexion();
+        }
+    });
+
+    actualiserBoutonThemeConnexion();
+}

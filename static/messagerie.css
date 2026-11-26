@@ -1,0 +1,1075 @@
+/* ============================================================
+   PromptHub - messagerie.css
+   Les couleurs viennent de style.css (variables --fond, --surface, --accent...),
+   donc le thème clair / sombre s'applique tout seul.
+   1. Page et deux colonnes      2. Liste des conversations
+   3. Entête de la conversation  4. Fil de messages et bulles
+   5. Coches, images, prompts    6. Saisie et pièces jointes
+   7. Fenêtres (modales)         8. Membres, onglets, puces
+   9. Petits écrans
+   ============================================================ */
+
+/* ---------- 1. Page et deux colonnes ---------- */
+.msg-page {
+    width: min(1240px, 100% - 2rem);
+    margin-inline: auto;
+    padding-top: calc(var(--hauteur-entete) + 1.5rem);
+    padding-bottom: 1rem;
+}
+
+.msg-app {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) 1fr;
+    height: calc(100vh - var(--hauteur-entete) - 2.5rem);
+    height: calc(100dvh - var(--hauteur-entete) - 2.5rem);
+    min-height: 420px;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+
+/* Petit bouton rond réutilisé dans toute la messagerie (retour, infos, joindre...). */
+.msg-bouton-rond {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    font: inherit;
+    font-size: 1.05rem;
+    color: var(--texte);
+    background: var(--surface-2);
+    border: 1px solid var(--bordure);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+}
+
+.msg-bouton-rond:hover:not(:disabled) {
+    border-color: var(--accent-clair);
+}
+
+.msg-bouton-rond.msg-petit {
+    width: 1.9rem;
+    height: 1.9rem;
+    font-size: 0.8rem;
+}
+
+/* ---------- 2. Liste des conversations ---------- */
+.msg-volet-liste {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-right: 1px solid var(--bordure);
+}
+
+.msg-liste-entete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem 1rem 0.5rem;
+}
+
+.msg-liste-entete h1 {
+    font-size: 1.4rem;
+}
+
+.msg-etat-connexion {
+    margin: 0 1rem 0.5rem;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--texte);
+    background: color-mix(in srgb, var(--erreur) 18%, transparent);
+    border: 1px solid var(--erreur);
+    border-radius: 999px;
+    text-align: center;
+}
+
+.msg-recherche {
+    padding: 0.25rem 1rem 0.75rem;
+}
+
+.msg-recherche input {
+    padding: 0.55rem 0.9rem;
+    border-radius: 999px;
+}
+
+.msg-liste {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0 0.5rem 0.5rem;
+    list-style: none;
+    overflow-y: auto;
+}
+
+.msg-liste-vide {
+    padding: 1.5rem 1.25rem;
+    font-size: 0.95rem;
+    color: var(--texte-doux);
+    text-align: center;
+}
+
+.msg-conv {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.65rem 0.6rem;
+    font: inherit;
+    color: var(--texte);
+    text-align: left;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    cursor: pointer;
+}
+
+.msg-conv:hover {
+    background: var(--surface-2);
+}
+
+.msg-conv[aria-current="true"] {
+    background: var(--surface-2);
+    border-color: var(--bordure);
+}
+
+.msg-conv-textes {
+    flex: 1;
+    min-width: 0;
+}
+
+.msg-conv-haut,
+.msg-conv-bas {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.msg-conv-titre {
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.msg-conv-heure {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: var(--texte-doux);
+}
+
+.msg-conv-apercu {
+    overflow: hidden;
+    font-size: 0.88rem;
+    color: var(--texte-doux);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.msg-conv-apercu.msg-ecrit {
+    font-style: italic;
+    color: var(--cyan);
+}
+
+.msg-conv.non-lu .msg-conv-titre,
+.msg-conv.non-lu .msg-conv-apercu {
+    color: var(--texte);
+}
+
+.msg-conv.non-lu .msg-conv-apercu {
+    font-weight: 600;
+}
+
+/* Pastille du nombre de messages non lus. */
+.msg-pastille {
+    flex-shrink: 0;
+    min-width: 1.4rem;
+    padding: 0.05rem 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1.3rem;
+    color: #ffffff;
+    text-align: center;
+    background: var(--accent);
+    border-radius: 999px;
+}
+
+/* Rond coloré avec les initiales du membre (la couleur dépend de son numéro). */
+.msg-avatar {
+    position: relative;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 2.9rem;
+    height: 2.9rem;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #ffffff;
+    background: linear-gradient(135deg, hsl(var(--teinte) 65% 48%), hsl(calc(var(--teinte) + 40) 65% 42%));
+    border-radius: 50%;
+}
+
+.msg-avatar.msg-avatar-petit {
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 0.85rem;
+}
+
+.msg-avatar.msg-avatar-grand {
+    width: 4.5rem;
+    height: 4.5rem;
+    font-size: 1.6rem;
+}
+
+/* Petit point vert : le membre est connecté en ce moment. */
+.msg-en-ligne::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 0.8rem;
+    height: 0.8rem;
+    background: var(--succes);
+    border: 2px solid var(--surface);
+    border-radius: 50%;
+}
+
+.msg-avatar-petit.msg-en-ligne::after {
+    width: 0.6rem;
+    height: 0.6rem;
+}
+
+/* ---------- 3. Entête de la conversation ---------- */
+.msg-volet-fil {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: color-mix(in srgb, var(--fond) 55%, var(--surface));
+}
+
+.msg-accueil {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 2rem;
+    text-align: center;
+}
+
+.msg-accueil-icone {
+    font-size: 3rem;
+}
+
+.msg-accueil p {
+    max-width: 26rem;
+}
+
+.msg-fil-actif {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.msg-fil-entete {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--bordure);
+}
+
+.msg-fil-titre {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0;
+    font: inherit;
+    color: var(--texte);
+    text-align: left;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.msg-fil-textes {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.msg-fil-nom {
+    overflow: hidden;
+    font-size: 1.05rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.msg-fil-statut {
+    overflow: hidden;
+    font-size: 0.82rem;
+    color: var(--texte-doux);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.msg-fil-statut.msg-vert {
+    color: var(--succes);
+}
+
+/* Le bouton retour ne sert que sur petit écran (une seule colonne visible à la fois). */
+.msg-retour {
+    display: none;
+}
+
+/* ---------- 4. Fil de messages et bulles ---------- */
+.msg-fil-zone {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.msg-fil-messages {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-height: 0;
+    padding: 1rem 1.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.msg-fil-messages:focus-visible {
+    outline-offset: -3px;
+}
+
+.msg-etat-fil {
+    margin: auto;
+    padding: 1rem;
+    color: var(--texte-doux);
+    text-align: center;
+}
+
+.msg-voir-plus {
+    align-self: center;
+    margin-bottom: 0.5rem;
+}
+
+.msg-separateur-jour {
+    align-self: center;
+    margin: 0.9rem 0 0.5rem;
+    padding: 0.2rem 0.8rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--texte-doux);
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-radius: 999px;
+}
+
+.msg-separateur-non-lus {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.75rem 0 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--accent-clair);
+}
+
+.msg-separateur-non-lus::before,
+.msg-separateur-non-lus::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--accent-clair);
+    opacity: 0.5;
+}
+
+.msg-ligne {
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+    margin-top: 0.55rem;
+}
+
+.msg-ligne.msg-ligne-suite {
+    margin-top: 0;
+}
+
+.msg-ligne-moi {
+    align-items: flex-end;
+}
+
+.msg-ligne-autre {
+    align-items: flex-start;
+}
+
+.msg-bulle {
+    position: relative;
+    max-width: min(34rem, 82%);
+    padding: 0.5rem 0.8rem 0.35rem;
+    border: 1px solid var(--bordure);
+    border-radius: 16px;
+}
+
+.msg-ligne-autre .msg-bulle {
+    background: var(--surface);
+    border-top-left-radius: 5px;
+}
+
+.msg-ligne-moi .msg-bulle {
+    color: #ffffff;
+    background: var(--accent);
+    border-color: transparent;
+    border-top-right-radius: 5px;
+}
+
+.msg-ligne-suite .msg-bulle {
+    border-radius: 16px;
+}
+
+.msg-auteur {
+    display: inline-block;
+    margin-bottom: 0.1rem;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: hsl(var(--teinte) 75% var(--clarte-nom, 68%));
+    text-decoration: none;
+}
+
+:root[data-theme="light"] {
+    --clarte-nom: 36%;
+}
+
+.msg-auteur:hover {
+    text-decoration: underline;
+}
+
+.msg-texte {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.msg-bulle-supprimee {
+    opacity: 0.75;
+}
+
+.msg-bulle-supprimee .msg-texte {
+    font-style: italic;
+}
+
+.msg-pied {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    margin-top: 0.1rem;
+    font-size: 0.7rem;
+    color: var(--texte-doux);
+}
+
+.msg-ligne-moi .msg-pied {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+/* Boutons "Infos" et "Supprimer" sous mes messages : visibles au survol ou au clavier. */
+.msg-actions {
+    display: flex;
+    gap: 0.35rem;
+    margin-top: 0.2rem;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.msg-ligne:hover .msg-actions,
+.msg-actions:focus-within {
+    opacity: 1;
+}
+
+.msg-action {
+    padding: 0.1rem 0.55rem;
+    font: inherit;
+    font-size: 0.75rem;
+    color: var(--texte-doux);
+    background: transparent;
+    border: 1px solid var(--bordure);
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.msg-action:hover {
+    color: var(--texte);
+    border-color: var(--accent-clair);
+}
+
+.msg-action.msg-action-danger:hover {
+    color: var(--erreur);
+    border-color: var(--erreur);
+}
+
+/* ---------- 5. Coches, images, prompts ---------- */
+/* ✓ envoyé, ✓✓ remis, ✓✓ en cyan : lu. */
+.msg-coches {
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: -0.12em;
+    color: rgba(255, 255, 255, 0.7);
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+}
+
+.msg-coches[data-etat="lu"] {
+    color: #8be9fd;
+}
+
+.msg-image {
+    display: block;
+    max-width: 100%;
+    max-height: 18rem;
+    min-width: 8rem;
+    min-height: 5rem;
+    margin: 0.1rem 0 0.3rem;
+    object-fit: cover;
+    cursor: zoom-in;
+    background: var(--surface-2);
+    border-radius: 10px;
+}
+
+.msg-carte-prompt {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    margin: 0.1rem 0 0.4rem;
+    padding: 0.5rem 0.7rem;
+    color: inherit;
+    text-decoration: none;
+    background: rgba(0, 0, 0, 0.14);
+    border-left: 3px solid var(--cyan);
+    border-radius: 8px;
+}
+
+.msg-ligne-autre .msg-carte-prompt {
+    background: var(--surface-2);
+}
+
+.msg-carte-prompt-legende {
+    font-size: 0.72rem;
+    font-weight: 700;
+    opacity: 0.75;
+}
+
+.msg-carte-prompt-titre {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+a.msg-carte-prompt:hover .msg-carte-prompt-titre {
+    text-decoration: underline;
+}
+
+.msg-bouton-bas {
+    position: absolute;
+    right: 1.25rem;
+    bottom: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.9rem;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: var(--accent);
+    border: none;
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+}
+
+/* ---------- 6. Saisie et pièces jointes ---------- */
+.msg-frappe {
+    min-height: 1.4rem;
+    padding: 0 1.25rem;
+    font-size: 0.82rem;
+    font-style: italic;
+    color: var(--cyan);
+}
+
+.msg-frappe.msg-visible::after {
+    content: "…";
+    display: inline-block;
+    width: 1em;
+    animation: msg-clignote 1.2s infinite;
+}
+
+@keyframes msg-clignote {
+    50% {
+        opacity: 0.25;
+    }
+}
+
+.msg-notice {
+    margin: 0 1rem 0.5rem;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.9rem;
+    color: var(--erreur);
+    background: color-mix(in srgb, var(--erreur) 12%, transparent);
+    border: 1px solid var(--erreur);
+    border-radius: 12px;
+}
+
+.msg-piece-jointe {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0 1rem 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-radius: 14px;
+}
+
+.msg-piece-icone {
+    font-size: 1.3rem;
+}
+
+.msg-miniature {
+    width: 3rem;
+    height: 3rem;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.msg-piece-textes {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.msg-piece-legende {
+    font-size: 0.75rem;
+    color: var(--texte-doux);
+}
+
+.msg-piece-titre {
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.msg-composeur {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.6rem;
+    padding: 0.75rem 1rem;
+    background: var(--surface);
+    border-top: 1px solid var(--bordure);
+}
+
+/* Le contour cyan par défaut (style.css) est un peu épais pour une zone de saisie. */
+.msg-composeur textarea:focus-visible {
+    outline-width: 2px;
+    outline-offset: 0;
+}
+
+.msg-composeur textarea {
+    flex: 1;
+    min-height: 2.6rem;
+    max-height: 9rem;
+    padding: 0.6rem 1rem;
+    line-height: 1.4;
+    border-radius: 20px;
+    resize: none;
+}
+
+/* ---------- 7. Fenêtres (modales) ---------- */
+.modale {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+}
+
+.modale-fond {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 6, 10, 0.6);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.modale-carte {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: min(520px, 100%);
+    max-height: calc(100vh - 3rem);
+    max-height: calc(100dvh - 3rem);
+    padding: 2rem;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+}
+
+.modale-fermer {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    color: var(--texte);
+    background: var(--surface-2);
+    border: 1px solid var(--bordure);
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.msg-infos {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.msg-infos h2 {
+    padding-right: 2.5rem;
+    overflow-wrap: anywhere;
+}
+
+.msg-infos-identite {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    text-align: center;
+}
+
+.msg-infos h3 {
+    font-size: 1rem;
+}
+
+.msg-infos-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.msg-bouton-danger:hover:not(:disabled) {
+    color: var(--erreur);
+    border-color: var(--erreur);
+}
+
+.msg-apercu-message {
+    padding: 0.6rem 0.8rem;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    background: var(--surface-2);
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+}
+
+.msg-accuses {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.msg-accuse {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.2rem 0.75rem;
+    padding: 0.5rem 0.65rem;
+    background: var(--surface-2);
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+}
+
+.msg-accuse .msg-avatar {
+    grid-row: span 3;
+}
+
+.msg-accuse-nom {
+    font-weight: 700;
+}
+
+.msg-accuse-ligne {
+    font-size: 0.85rem;
+    color: var(--texte-doux);
+}
+
+.msg-accuse-ligne.msg-fait {
+    color: var(--texte);
+}
+
+.msg-accuse-ligne.msg-lu {
+    color: var(--cyan);
+}
+
+/* ---------- 8. Membres, onglets, puces ---------- */
+.msg-onglets {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.msg-onglet {
+    flex: 1;
+    padding: 0.55rem 1rem;
+    font: inherit;
+    font-weight: 700;
+    color: var(--texte-doux);
+    background: var(--surface-2);
+    border: 1px solid var(--bordure);
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.msg-onglet.actif {
+    color: #ffffff;
+    background: var(--accent);
+    border-color: transparent;
+}
+
+.msg-panneau {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.msg-membres {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    max-height: 16rem;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.msg-membres-vide {
+    padding: 0.75rem;
+    color: var(--texte-doux);
+    text-align: center;
+}
+
+.msg-membre {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+    font: inherit;
+    color: var(--texte);
+    text-align: left;
+    background: var(--surface-2);
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+}
+
+button.msg-membre {
+    cursor: pointer;
+}
+
+button.msg-membre:hover:not(:disabled),
+button.msg-membre[aria-pressed="true"] {
+    border-color: var(--accent-clair);
+}
+
+button.msg-membre[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
+}
+
+.msg-membre-textes {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.msg-membre-nom {
+    overflow: hidden;
+    font-weight: 700;
+    color: var(--texte);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+a.msg-membre-nom:hover {
+    text-decoration: underline;
+}
+
+.msg-membre-statut {
+    font-size: 0.8rem;
+    color: var(--texte-doux);
+}
+
+.msg-membre-statut.msg-vert {
+    color: var(--succes);
+}
+
+.msg-puces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.msg-puce {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.3rem 0.2rem 0.75rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    background: var(--surface-2);
+    border: 1px solid var(--accent-clair);
+    border-radius: 999px;
+}
+
+.msg-puce button {
+    display: grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    padding: 0;
+    font: inherit;
+    font-size: 0.7rem;
+    color: var(--texte);
+    background: var(--bordure);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.msg-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    background: rgba(5, 6, 10, 0.88);
+}
+
+.msg-lightbox img {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 12px;
+}
+
+/* Petit message qui apparaît quelques secondes en bas de l'écran. */
+.msg-toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    z-index: 300;
+    max-width: calc(100% - 2rem);
+    padding: 0.7rem 1.2rem;
+    font-weight: 600;
+    color: var(--texte);
+    background: var(--surface);
+    border: 1px solid var(--accent-clair);
+    border-radius: 999px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    transform: translateX(-50%);
+}
+
+/* ---------- 9. Petits écrans : une seule colonne à la fois ---------- */
+@media (max-width: 760px) {
+    .msg-page {
+        width: 100%;
+        padding-inline: 0;
+    }
+
+    .msg-app {
+        grid-template-columns: 1fr;
+        border-inline: none;
+        border-radius: 0;
+    }
+
+    /* Par défaut on voit la liste ; en ouvrant une conversation (classe fil-ouvert,
+       ajoutée par messagerie.js), on voit le fil à la place. */
+    .msg-volet-fil {
+        display: none;
+    }
+
+    .msg-app.fil-ouvert .msg-volet-fil {
+        display: flex;
+    }
+
+    .msg-app.fil-ouvert .msg-volet-liste {
+        display: none;
+    }
+
+    .msg-volet-liste {
+        border-right: none;
+    }
+
+    .msg-retour {
+        display: grid;
+    }
+
+    .msg-fil-messages {
+        padding-inline: 0.75rem;
+    }
+
+    .msg-bulle {
+        max-width: 88%;
+    }
+
+    /* Pas de survol sur téléphone : les actions restent visibles. */
+    .msg-actions {
+        opacity: 1;
+    }
+
+    .modale {
+        padding: 0.75rem;
+    }
+
+    .modale-carte {
+        padding: 1.5rem 1.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .msg-frappe.msg-visible::after {
+        animation: none;
+    }
+}

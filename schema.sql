@@ -1,6 +1,12 @@
 -- PromptHub : structure de la base de données (SQLite)
 -- Ce fichier est lu automatiquement par app.py au démarrage.
 
+-- Mode "WAL" : la messagerie lit et écrit dans la base en même temps depuis
+-- plusieurs conversations ; ce mode évite qu'une écriture bloque les lectures.
+-- (Il crée deux petits fichiers à côté de prompthub.db : prompthub.db-wal et
+-- prompthub.db-shm, normaux, à ne pas envoyer sur GitHub.)
+PRAGMA journal_mode = WAL;
+
 -- 1. La table des comptes (créée seulement si elle n'existe pas déjà)
 -- mot_de_passe_hash peut rester vide (NULL) : c'est le cas d'un compte créé via
 -- un réseau social, qui n'a pas de mot de passe PromptHub (voir fournisseur,
@@ -17,6 +23,8 @@
 -- commentaire). Attribué automatiquement à la connexion si l'e-mail du compte
 -- figure dans admin_config.json (voir promouvoir_si_admin dans app.py) : pas besoin
 -- de toucher la base à la main pour désigner un administrateur.
+-- derniere_vue : l'instant (UTC) où le membre a quitté la messagerie pour la dernière
+-- fois, affiché "vu à 14:03" dans les conversations (voir messagerie.py).
 CREATE TABLE IF NOT EXISTS utilisateurs (
     id                  INTEGER PRIMARY KEY,
     nom_utilisateur     TEXT    NOT NULL UNIQUE,
@@ -28,6 +36,7 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     fournisseur         TEXT,
     identifiant_externe TEXT,
     est_admin           INTEGER NOT NULL DEFAULT 0,
+    derniere_vue        TEXT,
     cree_le             TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (fournisseur, identifiant_externe)
 );
@@ -166,4 +175,67 @@ INSERT OR IGNORE INTO prompts (titre, contenu, categorie) VALUES
     ('Campagne e-mail promo',
      'Écris un e-mail promotionnel pour [offre], avec un objet qui donne envie de l''ouvrir et un ton [ton souhaité].',
      'Tout pour le e-commerce et le marketing');
-     
+
+-- 11. Messagerie (voir messagerie.py).
+-- Une conversation est soit "prive" (exactement deux membres), soit "groupe" (titre
+-- obligatoire, un ou plusieurs administrateurs). cle_privee ("3-12" : le plus petit
+-- id, un tiret, le plus grand) garantit qu'il n'existe qu'une seule conversation
+-- privée entre deux mêmes membres. activite_le sert à trier la liste des
+-- conversations (la plus récente en haut). Toutes les dates de la messagerie sont
+-- stockées en UTC, au format "2026-11-22T20:03:00Z".
+CREATE TABLE IF NOT EXISTS conversations (
+    id         INTEGER PRIMARY KEY,
+    type       TEXT    NOT NULL CHECK (type IN ('prive', 'groupe')),
+    titre      TEXT,
+    cle_privee TEXT    UNIQUE,
+    cree_par   INTEGER REFERENCES utilisateurs(id),
+    cree_le    TEXT    NOT NULL,
+    activite_le TEXT   NOT NULL
+);
+
+-- Qui participe à quelle conversation. depuis_message_id : le dernier message déjà
+-- écrit quand le membre a rejoint la conversation. Il ne voit que les messages
+-- suivants (comme dans WhatsApp, un nouveau membre d'un groupe ne lit pas
+-- l'historique d'avant son arrivée).
+CREATE TABLE IF NOT EXISTS membres_conversation (
+    conversation_id   INTEGER NOT NULL REFERENCES conversations(id),
+    utilisateur_id    INTEGER NOT NULL REFERENCES utilisateurs(id),
+    role              TEXT    NOT NULL DEFAULT 'membre' CHECK (role IN ('admin', 'membre')),
+    depuis_message_id INTEGER NOT NULL DEFAULT 0,
+    rejoint_le        TEXT    NOT NULL,
+    PRIMARY KEY (conversation_id, utilisateur_id)
+);
+
+-- Les messages. image : le nom du fichier enregistré dans televersements/messages/
+-- (jamais dans static/, pour que seuls les membres de la conversation puissent la
+-- voir ; voir enregistrer_image dans messagerie.py). prompt_id : le prompt dont
+-- on parle, quand la conversation a démarré depuis le bouton "Message" d'une carte.
+-- supprime : 1 quand l'auteur a supprimé son message pour tout le monde (la ligne
+-- reste, vidée, pour que la conversation garde son fil).
+CREATE TABLE IF NOT EXISTS messages (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    conversation_id INTEGER NOT NULL REFERENCES conversations(id),
+    auteur_id       INTEGER NOT NULL REFERENCES utilisateurs(id),
+    contenu         TEXT    NOT NULL DEFAULT '',
+    image           TEXT,
+    prompt_id       INTEGER REFERENCES prompts(id),
+    supprime        INTEGER NOT NULL DEFAULT 0,
+    cree_le         TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, id);
+
+-- Les accusés de réception : une ligne par message ET par destinataire (tous les
+-- membres de la conversation sauf l'auteur). livre_le se remplit quand le
+-- destinataire est connecté à la messagerie, lu_le quand il ouvre la conversation.
+-- Tant que lu_le est vide, le message compte comme "non lu" pour ce destinataire.
+CREATE TABLE IF NOT EXISTS accuses_messages (
+    message_id      INTEGER NOT NULL REFERENCES messages(id),
+    utilisateur_id  INTEGER NOT NULL REFERENCES utilisateurs(id),
+    conversation_id INTEGER NOT NULL REFERENCES conversations(id),
+    livre_le        TEXT,
+    lu_le           TEXT,
+    PRIMARY KEY (message_id, utilisateur_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_accuses_utilisateur ON accuses_messages(utilisateur_id, conversation_id, lu_le);

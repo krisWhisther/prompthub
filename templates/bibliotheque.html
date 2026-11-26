@@ -18,16 +18,18 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='bibliotheque.css') }}">
     <script src="{{ url_for('static', filename='bibliotheque.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='pastille-messagerie.js') }}" defer></script>
 </head>
 <body>
 
-    <header class="entete" id="entete">
+    <header class="entete entete-compacte" id="entete">
         <a class="logo" href="/" aria-label="PromptHub, accueil">
             <span class="logo-pastille" aria-hidden="true">✦</span>
             PromptHub
         </a>
 
         <div class="entete-droite">
+            <a class="bouton bouton-discret lien-messagerie-entete" href="/messagerie">Messagerie <span class="pastille-non-lus" data-pastille-messagerie hidden></span></a>
             <button id="bouton-theme" class="bouton bouton-discret" type="button">Mode clair</button>
             <div class="bloc-compte-entete">
                 <span id="nom-utilisateur-affiche" class="nom-utilisateur-affiche"></span>

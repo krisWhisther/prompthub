@@ -221,7 +221,17 @@ function creerCartePrompt(prompt) {
 
     const auteur = document.createElement("p");
     auteur.className = "prompt-auteur";
-    auteur.textContent = "Par " + prompt.auteur;
+    if (prompt.auteur_id === null) {
+        // Prompt de départ fourni par PromptHub : pas de compte, donc pas de profil.
+        auteur.textContent = "Par " + prompt.auteur;
+    } else {
+        // Le pseudo mène au profil public du membre (voir page_profil dans messagerie.py).
+        const lienProfil = document.createElement("a");
+        lienProfil.className = "lien-auteur";
+        lienProfil.href = "/membre/" + prompt.auteur_id;
+        lienProfil.textContent = prompt.auteur;
+        auteur.append("Par ", lienProfil);
+    }
 
     carte.append(entete, contenu, auteur);
 
@@ -281,12 +291,19 @@ function creerCartePrompt(prompt) {
     const boutonCommentaires = creerBouton("💬 " + prompt.nombre_commentaires, "bouton bouton-discret");
     boutonCommentaires.addEventListener("click", () => ouvrirModaleCommentaires(prompt, boutonCommentaires));
 
-    const boutonMessage = creerBouton("✉️ Message", "bouton bouton-discret");
-    boutonMessage.addEventListener("click", () => {
-        window.location.href = "/#messagerie";
-    });
+    actions.append(boutonCopier, boutonFavori, boutonCommentaires);
 
-    actions.append(boutonCopier, boutonFavori, boutonCommentaires, boutonMessage);
+    // Écrire à l'auteur : pas pour mes propres prompts, ni pour les prompts de départ
+    // (auteur_id vide). La messagerie ouvre la conversation avec cet auteur et y joint
+    // une pastille "à propos de ce prompt" (voir gererLienDirect dans messagerie.js).
+    if (prompt.auteur_id !== null && !prompt.est_auteur) {
+        const boutonMessage = creerBouton("✉️ Message", "bouton bouton-discret");
+        boutonMessage.addEventListener("click", () => {
+            window.location.href =
+                "/messagerie?avec=" + prompt.auteur_id + "&prompt=" + prompt.id + "&titre=" + encodeURIComponent(prompt.titre);
+        });
+        actions.append(boutonMessage);
+    }
 
     if (prompt.peut_modifier) {
         const boutonModifier = creerBouton("Modifier", "bouton bouton-discret");
@@ -605,4 +622,10 @@ formulaireCommentaire.addEventListener("submit", async (evenement) => {
 // ---------- 10. Démarrage ----------
 appliquerTheme(lireThemeSauvegarde() === "light" ? "light" : "dark");
 chargerSession();
+
+// Un lien venu d'un profil (/bibliotheque?q=titre) pré-remplit la recherche.
+const rechercheDansLUrl = new URLSearchParams(window.location.search).get("q");
+if (rechercheDansLUrl) {
+    champRecherche.value = rechercheDansLUrl;
+}
 chargerPrompts();

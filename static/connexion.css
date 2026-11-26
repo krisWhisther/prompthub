@@ -74,9 +74,7 @@ body.page-connexion {
   inset: 0;
   overflow: hidden;
   z-index: 0;
-  background:
-    radial-gradient(1px 1px at center, rgba(154, 163, 198, 0.35) 1px, transparent 1px) 0 0 / 26px 26px,
-    var(--fond);
+  background: var(--fond);
 }
 
 .halo {
@@ -707,4 +705,74 @@ body.page-connexion {
     width: 2.4rem;
     height: 2.4rem;
   }
+}
+
+
+/* ---------- Bouton de changement de thème ---------- */
+
+.bouton-theme-connexion {
+    position: fixed;
+    top: 24px;
+    right: 28px;
+    z-index: 100;
+
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+
+    padding: 10px 16px;
+    border: 1px solid var(--bordure);
+    border-radius: 30px;
+
+    background: rgba(17, 19, 42, 0.75);
+    color: var(--texte);
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    transition:
+        background 0.25s ease,
+        border-color 0.25s ease,
+        transform 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.bouton-theme-connexion:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: 0 0 18px rgba(124, 92, 255, 0.2);
+}
+
+.bouton-theme-connexion:active {
+    transform: scale(0.96);
+}
+
+#icone-theme-connexion {
+    font-size: 16px;
+}
+
+/* Adaptation au thème clair */
+:root[data-theme="light"] .bouton-theme-connexion {
+    background: rgba(255, 255, 255, 0.82);
+    border-color: rgba(90, 56, 240, 0.2);
+}
+
+/* Adaptation aux petits écrans */
+@media (max-width: 600px) {
+    .bouton-theme-connexion {
+        top: 16px;
+        right: 16px;
+        padding: 9px 12px;
+        font-size: 12px;
+    }
+
+    .retour-accueil {
+        top: 16px;
+        left: 16px;
+    }
 }

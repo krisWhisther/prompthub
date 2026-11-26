@@ -5,3 +5,6 @@ prompthub.db
 secret_key.txt
 oauth_config.json
 email_config.json
+televersements/
+prompthub.db-wal
+prompthub.db-shm

@@ -1,0 +1,119 @@
+/* ============================================================
+   PromptHub - profil.css
+   Le profil public d'un membre (page /membre/<id>).
+   Les couleurs viennent des variables de style.css.
+   ============================================================ */
+
+.profil {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.profil-carte {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.75rem;
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+}
+
+/* Même rond coloré que dans la messagerie : la couleur dépend du numéro du membre. */
+.profil-avatar {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 6rem;
+    height: 6rem;
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: #ffffff;
+    background: linear-gradient(135deg, hsl(var(--teinte) 65% 48%), hsl(calc(var(--teinte) + 40) 65% 42%));
+    border-radius: 50%;
+}
+
+.profil-identite {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 12rem;
+}
+
+.profil-nom-ligne {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.profil-nom-ligne h1 {
+    font-size: 1.9rem;
+    overflow-wrap: anywhere;
+}
+
+.profil-statut {
+    font-weight: 600;
+    color: var(--texte-doux);
+}
+
+.profil-statut.en-ligne {
+    color: var(--succes);
+}
+
+.profil-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+}
+
+.profil-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 1.1rem 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+}
+
+.profil-stat-valeur {
+    font-size: 1.9rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--accent-clair);
+}
+
+.profil-stat-legende {
+    font-size: 0.9rem;
+    color: var(--texte-doux);
+}
+
+.profil-titre-section {
+    margin-bottom: 1rem;
+    font-size: 1.35rem;
+}
+
+/* Un prompt trop long est coupé après quelques lignes : la bibliothèque affiche le reste. */
+.profil .prompt-contenu {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+    overflow: hidden;
+}
+
+@media (max-width: 560px) {
+    .profil-carte {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 1.25rem;
+    }
+
+    .profil-stats {
+        grid-template-columns: 1fr;
+    }
+}

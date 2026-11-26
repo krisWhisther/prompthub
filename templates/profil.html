@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <script>
+        // Reprend le thème choisi sur les autres pages (même clé que CLE_THEME dans
+        // script.js), avant même l'affichage, pour éviter un flash de la mauvaise couleur.
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem("prompthub-theme") === "light" ? "light" : "dark";
+        } catch (erreur) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PromptHub : le profil public d'un membre.">
+    <title>Profil — PromptHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='profil.css') }}">
+    <script src="{{ url_for('static', filename='profil.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='pastille-messagerie.js') }}" defer></script>
+</head>
+<body>
+
+    <header class="entete entete-compacte" id="entete">
+        <a class="logo" href="/" aria-label="PromptHub, accueil">
+            <span class="logo-pastille" aria-hidden="true">✦</span>
+            PromptHub
+        </a>
+
+        <div class="entete-droite">
+            <a class="bouton bouton-discret lien-entete" href="/bibliotheque">Bibliothèque</a>
+            <a class="bouton bouton-discret lien-messagerie-entete" href="/messagerie">Messagerie <span class="pastille-non-lus" data-pastille-messagerie hidden></span></a>
+            <button id="bouton-theme" class="bouton bouton-discret" type="button">Mode clair</button>
+            <div class="bloc-compte-entete">
+                <span id="nom-utilisateur-affiche" class="nom-utilisateur-affiche"></span>
+                <span id="badge-admin" class="badge badge-admin" hidden>Admin</span>
+                <button id="bouton-deconnexion" class="bouton bouton-discret" type="button">Se déconnecter</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="conteneur" data-membre-id="{{ membre_id }}">
+
+        <p id="message-profil" class="message" role="status">Chargement du profil…</p>
+
+        <article id="profil" class="profil" hidden>
+            <section class="profil-carte">
+                <span id="profil-avatar" class="profil-avatar" aria-hidden="true"></span>
+                <div class="profil-identite">
+                    <div class="profil-nom-ligne">
+                        <h1 id="profil-nom"></h1>
+                        <span id="profil-badge-admin" class="badge badge-admin" hidden>Admin</span>
+                    </div>
+                    <p id="profil-statut" class="profil-statut"></p>
+                    <p id="profil-depuis" class="texte-doux"></p>
+                </div>
+                <a id="profil-bouton-message" class="bouton bouton-principal" href="#" hidden>✉️ Envoyer un message</a>
+                <p id="profil-note-moi" class="texte-doux" hidden>C'est ton profil public : voilà ce que les autres membres voient.</p>
+            </section>
+
+            <section class="profil-stats" aria-label="Statistiques">
+                <div class="profil-stat">
+                    <span id="stat-prompts" class="profil-stat-valeur"></span>
+                    <span class="profil-stat-legende">prompts publiés</span>
+                </div>
+                <div class="profil-stat">
+                    <span id="stat-favoris" class="profil-stat-valeur"></span>
+                    <span class="profil-stat-legende">favoris reçus</span>
+                </div>
+                <div class="profil-stat">
+                    <span id="stat-note" class="profil-stat-valeur"></span>
+                    <span id="stat-note-legende" class="profil-stat-legende">note moyenne</span>
+                </div>
+            </section>
+
+            <section>
+                <h2 class="profil-titre-section">Prompts publiés</h2>
+                <p id="profil-aucun-prompt" class="texte-doux" hidden>Aucun prompt publié pour l'instant.</p>
+                <div id="profil-prompts" class="grille-prompts"></div>
+            </section>
+        </article>
+
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,220 @@
+/* ============================================================
+    PromptHub — ANIMATIONS COMPLÉMENTAIRES V2
+
+    Objectifs :
+    - Renforcer les animations lumineuses.
+    - Dynamiser les interactions.
+    - Ralentir l'apparition des formulaires.
+    - Préserver intégralement la bascule originale.
+   ============================================================ */
+
+
+/* ---------- 1. Réseau de particules ---------- */
+
+.fond-tech > .ph-reseau-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 1;
+}
+
+
+/* ---------- 2. Apparition initiale ---------- */
+
+.page-connexion.ph-motion-ready .retour-accueil {
+    animation: ph-entree-logo 1100ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+.page-connexion.ph-motion-ready .container {
+    animation: ph-entree-carte 850ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+
+@keyframes ph-entree-logo {
+    from {
+        opacity: 0;
+        translate: 0 -14px;
+    }
+
+    to {
+        opacity: 1;
+        translate: 0 0;
+    }
+}
+
+
+@keyframes ph-entree-carte {
+    from {
+        opacity: 0;
+        translate: 0 22px;
+    }
+
+    to {
+        opacity: 1;
+        translate: 0 0;
+    }
+}
+
+
+/* ---------- 3. Logo PromptHub ---------- */
+
+.page-connexion.ph-motion-ready .logo-pastille {
+    animation: ph-logo-pulse 3s ease-in-out infinite;
+}
+
+
+@keyframes ph-logo-pulse {
+    0%,
+    100% {
+        box-shadow: 0 0 8px rgba(124, 92, 255, 0.35);
+    }
+
+    50% {
+        box-shadow:
+            0 0 15px rgba(124, 92, 255, 0.75),
+            0 0 28px rgba(38, 232, 255, 0.4);
+    }
+}
+
+
+/* ---------- 4. Champs de saisie ---------- */
+
+.page-connexion .input-box {
+    transition:
+        translate 300ms ease,
+        filter 300ms ease;
+}
+
+.page-connexion .input-box:focus-within {
+    translate: 0 -3px;
+    filter: drop-shadow(0 0 7px rgba(38, 232, 255, 0.2));
+}
+
+.page-connexion .input-box input {
+    transition:
+        border-color 350ms ease,
+        box-shadow 350ms ease;
+}
+
+.page-connexion .input-box input:focus {
+    box-shadow:
+        0 0 0 2px rgba(38, 232, 255, 0.12),
+        0 0 15px rgba(38, 232, 255, 0.16);
+}
+
+
+/* ---------- 5. Boutons ---------- */
+
+.page-connexion .btn {
+    transition:
+        transform 300ms ease,
+        box-shadow 400ms ease,
+        filter 300ms ease;
+}
+
+.page-connexion .btn:not(:disabled):hover {
+    filter: brightness(1.13);
+    box-shadow:
+        0 0 25px rgba(124, 92, 255, 0.7),
+        0 0 38px rgba(255, 79, 216, 0.25);
+}
+
+.page-connexion .btn:not(:disabled):active {
+    transform: scale(0.97);
+}
+
+
+/* ---------- 6. Icônes sociales ---------- */
+
+.page-connexion .social-icone:not(.indisponible) {
+    transition:
+        transform 350ms cubic-bezier(.2, .75, .25, 1),
+        box-shadow 350ms ease,
+        border-color 350ms ease;
+}
+
+.page-connexion .social-icone:not(.indisponible):hover {
+    transform: translateY(-5px) scale(1.08);
+    box-shadow: 0 0 17px rgba(38, 232, 255, 0.3);
+}
+
+
+/* ---------- 7. Apparition progressive des formulaires ---------- */
+/* Les éléments restent invisibles avant leur apparition. */
+
+.page-connexion.ph-motion-ready .form-box:not(.ph-form-visible) form > * {
+    opacity: 0;
+    translate: 0 15px;
+}
+
+.page-connexion .ph-element-animation {
+    animation: ph-apparition-element 750ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+
+@keyframes ph-apparition-element {
+    from {
+        opacity: 0;
+        translate: 0 15px;
+    }
+
+    to {
+        opacity: 1;
+        translate: 0 0;
+    }
+}
+
+
+/* ---------- 8. Fenêtres modales ---------- */
+
+.page-connexion .modale:not([hidden]) .modale-carte {
+    animation: ph-entree-modale 450ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+
+@keyframes ph-entree-modale {
+    from {
+        opacity: 0;
+        translate: 0 18px;
+        scale: 0.97;
+    }
+
+    to {
+        opacity: 1;
+        translate: 0 0;
+        scale: 1;
+    }
+}
+
+
+/* ---------- 9. Accessibilité ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .fond-tech > .ph-reseau-canvas {
+        display: none;
+    }
+
+    .page-connexion.ph-motion-ready .retour-accueil,
+    .page-connexion.ph-motion-ready .container,
+    .page-connexion.ph-motion-ready .logo-pastille {
+        animation: none;
+    }
+
+    .page-connexion .input-box,
+    .page-connexion .input-box:focus-within,
+    .page-connexion .input-box input,
+    .page-connexion .btn,
+    .page-connexion .social-icone {
+        transition: none;
+        translate: none;
+    }
+
+    .page-connexion .ph-element-animation,
+    .page-connexion .modale:not([hidden]) .modale-carte {
+        animation: none;
+    }
+}

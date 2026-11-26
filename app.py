@@ -16,6 +16,8 @@ from authlib.integrations.flask_client import OAuth
 from flask import Flask, g, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from messagerie import installer_messagerie
+
 DOSSIER = Path(__file__).resolve().parent
 CHEMIN_BASE = DOSSIER / "prompthub.db"
 CHEMIN_SCHEMA = DOSSIER / "schema.sql"
@@ -196,7 +198,7 @@ def initialiser_db():
 def migrer_colonnes_manquantes(connexion):
     """Ajoute les colonnes ajoutées après la création initiale de la table à une base
     plus ancienne (connexion sociale, puis e-mail, puis nom/prénom/email_verifie,
-    puis est_admin).
+    puis est_admin, puis derniere_vue pour la messagerie).
 
     Si prompthub.db vient d'une ancienne version du projet, mot_de_passe_hash y est
     encore obligatoire : supprime ce fichier une fois pour repartir d'une base propre
@@ -211,6 +213,7 @@ def migrer_colonnes_manquantes(connexion):
         ("prenom", "TEXT"),
         ("email_verifie", "INTEGER NOT NULL DEFAULT 0"),
         ("est_admin", "INTEGER NOT NULL DEFAULT 0"),
+        ("derniere_vue", "TEXT"),
     ):
         if colonne not in colonnes:
             connexion.execute(f"ALTER TABLE utilisateurs ADD COLUMN {colonne} {type_sql}")
@@ -288,7 +291,7 @@ def translitterer(texte):
 
 def pseudo_depuis_identite(nom, prenom, db):
     """Fabrique le pseudo d'un compte inscrit par e-mail, à partir du prénom et du nom,
-    suivis de 3 chiffres choisis par le système pour le rendre unique (ex : JeanKossou482).
+    suivis de 3 chiffres choisis par le système pour le rendre unique (ex : KrisLuryche482).
 
     L'utilisateur ne choisit plus son pseudo lui-même (voir inscription()) : il s'en
     sert seulement pour se connecter ensuite (en plus de son e-mail).
@@ -302,7 +305,7 @@ def pseudo_depuis_identite(nom, prenom, db):
             return candidat
 
     # Dans le cas très improbable où les 20 essais aléatoires sont tous déjà pris :
-    # on retombe sur un compteur classique (jeankossou2, jeankossou3...).
+    # on retombe sur un compteur classique (krisluryche2, krisluryche3...).
     return nom_utilisateur_unique(base, db)
 
 
@@ -614,6 +617,37 @@ def connexion_requise(vue):
 def accueil():
     return render_template("index.html")
 
+@app.get("/bienvenue")
+def page_bienvenue():
+    if "utilisateur_id" not in session:
+        return redirect(url_for("page_connexion"))
+
+    db = get_db()
+
+    utilisateur = db.execute(
+        "SELECT nom_utilisateur, email, email_verifie, mot_de_passe_hash "
+        "FROM utilisateurs WHERE id = ?",
+        (session["utilisateur_id"],)
+    ).fetchone()
+
+    if utilisateur is None:
+        session.clear()
+        return redirect(url_for("page_connexion"))
+
+    # Les comptes créés avec e-mail et mot de passe doivent
+    # avoir confirmé leur adresse avant d'accéder à cette page.
+    # Les comptes sociaux ne sont pas concernés par cette vérification.
+    if (
+        utilisateur["email"]
+        and utilisateur["mot_de_passe_hash"]
+        and not utilisateur["email_verifie"]
+    ):
+        return redirect(url_for("page_connexion"))
+
+    return render_template(
+        "bienvenue.html",
+        nom_utilisateur=utilisateur["nom_utilisateur"]
+    )
 
 @app.get("/bibliotheque")
 def page_bibliotheque():
@@ -681,7 +715,7 @@ def retour_connexion_sociale(fournisseur):
         session["nom_utilisateur"] = ligne["nom_utilisateur"]
         session["est_admin"] = bool(ligne["est_admin"])
 
-    return redirect(url_for("accueil"))
+    return redirect(url_for("page_bienvenue"))
 
 
 # ---------- API : prompts (bibliothèque, réservée aux connectés) ----------
@@ -1260,6 +1294,8 @@ def statistiques():
 
 
 # ---------- Démarrage ----------
+# La messagerie (conversations, WebSocket...) vit dans messagerie.py.
+installer_messagerie(app)
 initialiser_db()
 
 if __name__ == "__main__":

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="Bienvenue dans PromptHub, votre espace dédié à l'intelligence artificielle.">
+
+    <title>Bienvenue | PromptHub</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='bienvenue.css') }}">
+
+    <script>
+        try {
+            const theme = localStorage.getItem("prompthub-theme");
+
+            if (theme === "light" || theme === "dark") {
+                document.documentElement.dataset.theme = theme;
+            }
+        } catch (erreur) {
+            // Le thème sombre reste utilisé par défaut.
+        }
+    </script>
+
+    <script src="{{ url_for('static', filename='bienvenue.js') }}" defer></script>
+</head>
+
+<body>
+
+    <div class="fond-atmospherique"></div>
+
+    <canvas id="particules" aria-hidden="true"></canvas>
+
+    <div class="grille-fond" aria-hidden="true"></div>
+
+    <header class="barre-haute">
+
+        <a href="/" class="logo">
+            <span class="logo-symbole">✦</span>
+            <span>Prompt<span class="logo-accent">Hub</span></span>
+        </a>
+
+        <div class="statut-systeme">
+            <span class="statut-point"></span>
+            <span>SYSTÈME OPÉRATIONNEL</span>
+        </div>
+
+        <button class="bouton-quitter" id="bouton-deconnexion" type="button">
+            Quitter
+            <span aria-hidden="true">↗</span>
+        </button>
+
+    </header>
+
+
+    <main class="experience">
+
+        <section class="introduction">
+
+            <div class="badge-bienvenue">
+                <span class="badge-etoile">✧</span>
+                ACCÈS AUTORISÉ
+            </div>
+
+            <p class="surtitre">UNE NOUVELLE EXPÉRIENCE COMMENCE</p>
+
+            <h1>
+                Bienvenue dans
+                <span class="titre-degrade">PromptHub.</span>
+            </h1>
+
+            <p class="message-bienvenue">
+                Heureux de te retrouver,
+                <strong id="nom-utilisateur">{{ nom_utilisateur }}</strong>.
+                Ton espace intelligent est prêt.
+            </p>
+
+        </section>
+
+
+        <section class="scene-centrale" aria-label="Noyau intelligent PromptHub">
+
+            <div class="anneau anneau-exterieur"></div>
+            <div class="anneau anneau-intermediaire"></div>
+            <div class="anneau anneau-interieur"></div>
+
+            <div class="orbite orbite-une">
+                <span class="orbite-point"></span>
+            </div>
+
+            <div class="orbite orbite-deux">
+                <span class="orbite-point"></span>
+            </div>
+
+            <div class="orbite orbite-trois">
+                <span class="orbite-point"></span>
+            </div>
+
+            <div class="noyau-lumineux">
+
+                <div class="noyau-reflet"></div>
+
+                <div class="noyau-contenu">
+                    <span class="noyau-symbole">✦</span>
+                    <span class="noyau-texte">AI</span>
+                </div>
+
+            </div>
+
+            <div class="etiquette-flottante etiquette-haute">
+                <span class="etiquette-icone">◈</span>
+                <span>INTELLIGENCE</span>
+            </div>
+
+            <div class="etiquette-flottante etiquette-basse">
+                <span class="etiquette-icone">✧</span>
+                <span>CRÉATIVITÉ</span>
+            </div>
+
+            <div class="etiquette-flottante etiquette-droite">
+                <span class="etiquette-icone">⌘</span>
+                <span>PROMPTS</span>
+            </div>
+
+        </section>
+
+
+        <section class="actions">
+
+            <p class="actions-introduction">
+                TON UNIVERS EST PRÊT À ÊTRE EXPLORÉ
+            </p>
+
+            <div class="cartes-actions">
+
+                <a href="/bibliotheque" class="carte-action carte-principale">
+
+                    <span class="carte-icone">⌘</span>
+
+                    <span class="carte-contenu">
+                        <strong>Explorer la bibliothèque</strong>
+                        <small>Découvre et utilise des prompts IA.</small>
+                    </span>
+
+                    <span class="carte-fleche">↗</span>
+
+                </a>
+
+
+                <a href="/#bibliotheque" class="carte-action">
+
+                    <span class="carte-icone">✧</span>
+
+                    <span class="carte-contenu">
+                        <strong>Découvrir PromptHub</strong>
+                        <small>Explore la plateforme et ses fonctionnalités.</small>
+                    </span>
+
+                    <span class="carte-fleche">↗</span>
+
+                </a>
+
+            </div>
+
+            <a href="/" class="lien-continuer">
+                Continuer vers la plateforme
+                <span>→</span>
+            </a>
+
+        </section>
+
+    </main>
+
+
+    <footer class="pied-page">
+        <span>PROMPTHUB</span>
+        <span class="separateur">•</span>
+        <span>EXPLORE. CRÉE. INSPIRE.</span>
+    </footer>
+
+
+</body>
+</html>

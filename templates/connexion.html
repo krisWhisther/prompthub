@@ -16,27 +16,60 @@
     <meta name="description" content="PromptHub : connecte-toi ou crée ton compte.">
     <title>Connexion — PromptHub</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='connexion.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='connexion-motion.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='connexion-core.css') }}">
     <script src="{{ url_for('static', filename='connexion.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='connexion-motion.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='connexion-core-optimisation.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='connexion-core-interaction.js') }}" defer></script>
 </head>
-<body class="page-connexion">
+<body class="page-connexion ph-motion-ready">
 
-    <!-- Décor : un fond animé en pur CSS (anneau qui tourne, grille d'hexagones,
-        halos de couleur). Rien ici n'est interactif : aria-hidden le retire des
-        lecteurs d'écran. -->
+    <!-- Décor : noyau AI animé de PromptHub -->
     <div class="fond-tech" aria-hidden="true">
-        <div class="halo halo-1"></div>
-        <div class="halo halo-2"></div>
-        <div class="anneau"></div>
-        <div class="hexagones">
-            <span>&#x2B22;</span><span>&#x2B22;</span><span>&#x2B22;</span><span>&#x2B22;</span><span>&#x2B22;</span><span>&#x2B22;</span>
-            <span>&#x2B22;</span><span>&#x2B22;</span><span>&#x2B22;</span><span>&#x2B22;</span><span>&#x2B22;</span><span>&#x2B22;</span>
+
+        <div class="noyau-ai-scene">
+
+            <!-- Aura lumineuse centrale -->
+            <div class="noyau-aura"></div>
+
+            <!-- Anneau orbital horizontal -->
+            <div class="noyau-orbite noyau-orbite-1">
+                <span class="noyau-particule"></span>
+            </div>
+
+            <!-- Anneau orbital incliné -->
+            <div class="noyau-orbite noyau-orbite-2">
+                <span class="noyau-particule"></span>
+            </div>
+
+            <!-- Troisième anneau orbital -->
+            <div class="noyau-orbite noyau-orbite-3">
+                <span class="noyau-particule"></span>
+            </div>
+
+            <!-- Sphère centrale -->
+            <div class="noyau-coeur">
+                <div class="noyau-coeur-interne"></div>
+                <div class="noyau-reflet"></div>
+            </div>
+
+            <!-- Anneau lumineux supplémentaire -->
+            <div class="noyau-anneau-externe"></div>
+
         </div>
+
     </div>
 
     <a class="retour-accueil" href="/">
         <span class="logo-pastille" aria-hidden="true">✦</span>
         PromptHub
     </a>
+
+    <button id="bouton-theme-connexion" class="bouton-theme-connexion" type="button">
+        <span id="icone-theme-connexion" aria-hidden="true">☀️</span>
+        <span id="texte-theme-connexion">Mode clair</span>
+    </button>
 
     <main class="scene">
         <div class="container" id="container">
