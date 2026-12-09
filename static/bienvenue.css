@@ -643,10 +643,11 @@ a:focus-visible {
         letter-spacing: -1.5px;
     }
 
+    /* "scale" et non "transform" : l'animation d'apparition écrase la propriété transform.
+       La marge de gauche recentre la scène (340 px) dans un écran plus étroit qu'elle. */
     .scene-centrale {
-        transform: scale(0.85);
-        margin-top: 10px;
-        margin-bottom: 0;
+        scale: 0.85;
+        margin: 10px 0 0 calc(50% - 170px);
     }
 
     .cartes-actions {
@@ -665,7 +666,7 @@ a:focus-visible {
 
 @media (max-width: 380px) {
     .scene-centrale {
-        transform: scale(0.72);
+        scale: 0.72;
         margin-top: -15px;
         margin-bottom: -20px;
     }

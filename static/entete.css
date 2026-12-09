@@ -1,0 +1,736 @@
+/* ============================================================
+   PromptHub - entete.css
+   La bande de navigation commune (templates/_entete.html), sur toutes les pages,
+   et le panneau latéral du menu. Les couleurs viennent de style.css (variables),
+   donc le thème clair / sombre s'applique tout seul.
+   1. La bande          2. Profil rond et logo      3. Navigation de la bande
+   4. Icônes rondes     5. Bascule de thème         6. Panneau latéral
+   7. Écrans étroits
+   ============================================================ */
+
+/* ---------- 1. La bande : verre translucide qui flotte ---------- */
+.entete {
+    position: fixed;
+    top: 0.75rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    width: min(1120px, 100% - 2rem);
+    min-height: 4.5rem;
+    padding: 0.6rem 0.9rem;
+    /* Trois zones : la gauche et la droite se partagent la place restante à parts égales,
+       donc la navigation reste bien centrée, et rien ne peut déborder de la bande. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    background:
+        linear-gradient(135deg,
+            color-mix(in srgb, var(--surface) 58%, transparent),
+            color-mix(in srgb, var(--surface-2) 44%, transparent));
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    border: 1px solid color-mix(in srgb, var(--accent-clair) 26%, var(--bordure));
+    border-radius: 999px;
+    box-shadow:
+        0 12px 40px rgba(0, 0, 0, 0.3),
+        0 0 36px color-mix(in srgb, var(--accent) 14%, transparent),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    transition: transform 0.4s cubic-bezier(0.3, 0.9, 0.3, 1), background 0.3s ease;
+}
+
+/* Un peu plus opaque dès qu'on a défilé : le texte du contenu qui passe dessous reste lisible. */
+.entete.entete-opaque {
+    background:
+        linear-gradient(135deg,
+            color-mix(in srgb, var(--surface) 80%, transparent),
+            color-mix(in srgb, var(--surface-2) 66%, transparent));
+}
+
+/* Rangée au défilement vers le bas ; revient dès qu'on remonte (voir entete.js). */
+.entete.entete-cachee {
+    transform: translateX(-50%) translateY(-160%);
+}
+
+/* Reflet lumineux qui traverse la bande de temps en temps. */
+.entete::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.12) 50%, transparent 62%);
+    background-size: 260% 100%;
+    background-position: 130% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .entete::before {
+        animation: entete-reflet 9s ease-in-out infinite;
+    }
+}
+
+@keyframes entete-reflet {
+    0%,
+    55% {
+        background-position: 130% 0;
+    }
+
+    100% {
+        background-position: -130% 0;
+    }
+}
+
+.entete-gauche,
+.entete-droite {
+    display: flex;
+    align-items: center;
+    position: relative;
+    min-width: 0;
+}
+
+.entete-gauche {
+    justify-self: start;
+    gap: 0.75rem;
+}
+
+.entete-droite {
+    justify-self: end;
+    gap: 0.6rem;
+}
+
+/* ---------- 2. Profil rond et logo ---------- */
+.logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--texte);
+    text-decoration: none;
+}
+
+.logo-pastille {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--accent), var(--cyan));
+    color: #ffffff;
+    font-size: 1rem;
+    box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* Le rond du profil : l'initiale du pseudo sur une couleur qui en dépend
+   (entete.js fixe --teinte). Utilisé dans la bande, le panneau et la page de profil. */
+.avatar-rond {
+    --teinte: 262;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg,
+        hsl(var(--teinte) 82% 62%),
+        hsl(calc(var(--teinte) + 45) 76% 48%));
+    box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--surface) 85%, transparent),
+        0 0 0 3.5px color-mix(in srgb, var(--accent-clair) 70%, transparent);
+    color: #ffffff;
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1;
+    text-decoration: none;
+    text-transform: uppercase;
+    user-select: none;
+}
+
+.avatar-entete[aria-current="page"] {
+    box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--surface) 85%, transparent),
+        0 0 0 3.5px var(--cyan),
+        0 0 16px color-mix(in srgb, var(--cyan) 60%, transparent);
+}
+
+/* ---------- 3. Navigation de la bande (ordinateur et tablette) ---------- */
+.entete-nav {
+    position: relative;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+}
+
+.nav-lien {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.95rem;
+    border-radius: 999px;
+    color: var(--texte-doux);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+}
+
+.nav-lien:hover,
+.nav-lien:focus-visible,
+.nav-lien[aria-current="page"] {
+    color: var(--texte);
+}
+
+.nav-texte-court {
+    display: none;
+}
+
+/* Trait lumineux sous la page active ; il glisse vers le lien survolé (voir entete.js). */
+.entete-indicateur {
+    position: absolute;
+    left: 0;
+    bottom: -0.5rem;
+    width: var(--largeur, 0);
+    height: 3px;
+    border-radius: 3px;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(var(--decalage, 0));
+    background: linear-gradient(90deg, var(--accent-clair), var(--cyan));
+    transition: transform 0.4s cubic-bezier(0.3, 1.15, 0.5, 1), width 0.4s cubic-bezier(0.3, 1.15, 0.5, 1), opacity 0.25s ease;
+}
+
+.entete-indicateur.visible {
+    opacity: 1;
+}
+
+.entete-indicateur::after {
+    content: "";
+    position: absolute;
+    inset: -9px -6px -3px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-clair) 55%, transparent), transparent);
+    opacity: 0.7;
+}
+
+/* ---------- 4. Icônes rondes (messagerie, notifications, menu) ---------- */
+.icones-entete {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.icone {
+    flex: none;
+    width: 1.3rem;
+    height: 1.3rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.entete-icone {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.7rem;
+    height: 2.7rem;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--accent-clair) 30%, var(--bordure));
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+    color: var(--texte);
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.2s ease;
+}
+
+.entete-icone:hover,
+.entete-icone:focus-visible {
+    border-color: var(--accent-clair);
+    background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+}
+
+.entete-icone[aria-current="page"],
+.entete-icone[aria-expanded="true"] {
+    border-color: var(--accent-clair);
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--accent) 45%, var(--surface-2)),
+        color-mix(in srgb, var(--cyan) 22%, var(--surface-2)));
+}
+
+/* Pastille rouge du nombre de non-lus, posée sur le coin de l'icône
+   (messages : voir pastille-messagerie.js ; notifications : voir entete.js). */
+.entete-icone .pastille-non-lus {
+    position: absolute;
+    top: -0.35rem;
+    right: -0.35rem;
+    min-width: 1.2rem;
+    margin: 0;
+    padding: 0 0.32rem;
+    background: #ff3b5c;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--surface) 90%, transparent);
+    font-size: 0.68rem;
+    line-height: 1.2rem;
+}
+
+/* ---------- 5. Bascule clair / sombre (façon interrupteur, dans le panneau) ---------- */
+.bascule-theme {
+    position: relative;
+    flex: none;
+    width: 3.6rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--accent-clair) 34%, var(--bordure));
+    border-radius: 999px;
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--surface-2) 82%, transparent),
+        color-mix(in srgb, var(--surface) 60%, transparent));
+    /* Le texte "Mode clair / Mode sombre" reste dans le bouton (les scripts le mettent
+       à jour) mais on ne le voit pas : l'interrupteur le remplace. */
+    font-size: 0;
+    color: transparent;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.bascule-theme:hover {
+    border-color: var(--accent-clair);
+}
+
+.bascule-theme::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc(2rem - 8px);
+    height: calc(2rem - 8px);
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-clair), var(--accent));
+    box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 70%, transparent);
+    transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1), background 0.3s ease;
+}
+
+.bascule-theme::after {
+    content: "\263E";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc(2rem - 8px);
+    height: calc(2rem - 8px);
+    display: grid;
+    place-items: center;
+    font-size: 0.95rem;
+    line-height: 1;
+    color: #ffffff;
+    transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+:root[data-theme="light"] .bascule-theme::before {
+    transform: translateX(1.6rem);
+    background: linear-gradient(135deg, #f6c453, #f0a93b);
+    box-shadow: 0 0 14px rgba(240, 169, 59, 0.7);
+}
+
+:root[data-theme="light"] .bascule-theme::after {
+    content: "\2600\FE0E";
+    transform: translateX(1.6rem);
+}
+
+/* Le bouton "Se connecter" de la bande */
+.entete .bouton {
+    padding: 0.55rem 1.05rem;
+    font-size: 0.92rem;
+    white-space: nowrap;
+}
+
+.entete .bouton-principal {
+    background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--cyan)));
+    box-shadow: 0 6px 22px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.nom-utilisateur-affiche {
+    min-width: 0;
+    font-weight: 700;
+    color: var(--accent-clair);
+    overflow-wrap: anywhere;
+}
+
+/* ---------- 6. Panneau latéral : la bande cachée qui sort du bord droit ---------- */
+.voile-panneau {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(3, 4, 12, 0.58);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s 0.3s;
+}
+
+:root[data-theme="light"] .voile-panneau {
+    background: rgba(20, 23, 43, 0.34);
+}
+
+.voile-panneau.ouvert {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.3s ease;
+}
+
+.panneau-lateral {
+    position: fixed;
+    top: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    width: min(24rem, 100% - 1.5rem);
+    /* Presque opaque : pas de flou coûteux, le panneau reste fluide même sur un petit ordinateur. */
+    background:
+        linear-gradient(165deg,
+            color-mix(in srgb, var(--surface) 97%, transparent),
+            color-mix(in srgb, var(--surface-2) 95%, transparent));
+    border: 1px solid color-mix(in srgb, var(--accent-clair) 28%, var(--bordure));
+    border-radius: 26px;
+    box-shadow:
+        0 24px 70px rgba(0, 0, 0, 0.5),
+        0 0 40px color-mix(in srgb, var(--accent) 16%, transparent);
+    overscroll-behavior: contain;
+    /* Caché hors de l'écran, à droite (visibility : il ne reçoit pas le focus du clavier). */
+    transform: translateX(calc(100% + 1.5rem));
+    visibility: hidden;
+    transition: transform 0.42s cubic-bezier(0.3, 0.9, 0.3, 1), visibility 0s 0.42s;
+}
+
+.panneau-lateral.ouvert {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.42s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.panneau-entete {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 1rem 1rem 0.85rem 1.1rem;
+    border-bottom: 1px solid var(--bordure);
+}
+
+.panneau-profil {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.8rem;
+    min-width: 0;
+    padding: 0.25rem;
+    border-radius: 16px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.panneau-profil:hover .panneau-profil-lien,
+.panneau-profil:focus-visible .panneau-profil-lien {
+    color: var(--accent-clair);
+}
+
+.panneau-profil-textes {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.panneau-profil-nom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.5rem;
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.panneau-profil-lien {
+    font-size: 0.85rem;
+    color: var(--texte-doux);
+}
+
+.panneau-titre {
+    flex: 1;
+    margin: 0;
+    padding-left: 0.3rem;
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+
+.panneau-corps {
+    flex: 1;
+    min-height: 0;
+    padding: 0.6rem 0.7rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.panneau-groupe + .panneau-groupe {
+    margin-top: 0.2rem;
+    padding-top: 0.2rem;
+    border-top: 1px solid color-mix(in srgb, var(--bordure) 60%, transparent);
+}
+
+/* Une grande ligne : icône ronde, titre, flèche qui se retourne quand elle est ouverte. */
+.panneau-ligne {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    width: 100%;
+    padding: 0.55rem;
+    border: none;
+    border-radius: 16px;
+    background: none;
+    color: var(--texte);
+    font: inherit;
+    font-size: 1.02rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.panneau-ligne:hover,
+.panneau-ligne:focus-visible {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.panneau-icone {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--accent) 38%, var(--surface-2)),
+        color-mix(in srgb, var(--cyan) 22%, var(--surface-2)));
+    color: var(--texte);
+}
+
+.panneau-libelle {
+    flex: 1;
+    min-width: 0;
+}
+
+.panneau-chevron {
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-right: 0.55rem;
+    border-right: 2px solid var(--texte-doux);
+    border-bottom: 2px solid var(--texte-doux);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.3s ease;
+}
+
+.panneau-groupe.ouvert .panneau-chevron {
+    transform: translateY(2px) rotate(-135deg);
+}
+
+/* Les sous-lignes se déplient en douceur (la hauteur passe de 0 à sa taille naturelle). */
+.panneau-sous {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows 0.32s ease, visibility 0s 0.32s;
+}
+
+.panneau-groupe.ouvert .panneau-sous {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition: grid-template-rows 0.32s ease;
+}
+
+.panneau-liste {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+}
+
+.panneau-liste::after {
+    content: "";
+    display: block;
+    height: 0.4rem;
+}
+
+/* Une sous-ligne : un lien vers une page. */
+.panneau-lien {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    margin-top: 0.3rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--surface-2) 78%, transparent);
+    color: var(--texte);
+    font: inherit;
+    font-size: 0.96rem;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.2s ease;
+}
+
+a.panneau-lien:hover,
+a.panneau-lien:focus-visible,
+button.panneau-lien:hover,
+button.panneau-lien:focus-visible {
+    border-color: color-mix(in srgb, var(--accent-clair) 50%, transparent);
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+}
+
+.panneau-lien[aria-current="page"] {
+    border-color: var(--accent-clair);
+    color: var(--accent-clair);
+}
+
+.panneau-lien-icone {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.9rem;
+    height: 1.9rem;
+    color: var(--accent-clair);
+}
+
+.panneau-lien-icone .icone {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.panneau-lien-texte {
+    flex: 1;
+    min-width: 0;
+}
+
+.puce-bientot {
+    flex: none;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--bordure);
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--texte-doux);
+}
+
+.panneau-bascule {
+    cursor: default;
+}
+
+.panneau-pied {
+    padding: 0.5rem 0.7rem 0.8rem;
+    border-top: 1px solid var(--bordure);
+}
+
+.panneau-pied .panneau-lien {
+    margin-top: 0;
+}
+
+.panneau-deconnexion .panneau-lien-icone {
+    color: var(--erreur);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .panneau-lateral,
+    .voile-panneau,
+    .panneau-sous,
+    .panneau-chevron {
+        transition: none;
+    }
+}
+
+/* ---------- 7. Écrans étroits ---------- */
+/* Tablette : la bande garde tous ses liens, un peu plus serrés. */
+@media (max-width: 1000px) {
+    .entete {
+        gap: 0.6rem;
+    }
+
+    .nav-lien {
+        padding: 0.55rem 0.7rem;
+        font-size: 0.9rem;
+    }
+
+    .nav-texte-long {
+        display: none;
+    }
+
+    .nav-texte-court {
+        display: inline;
+    }
+}
+
+/* Petite tablette : le nom "PromptHub" à côté du logo laisse la place aux liens. */
+@media (max-width: 860px) {
+    .logo-texte {
+        display: none;
+    }
+}
+
+/* Téléphone : plus de liens dans la bande, ils sont dans le menu (panneau latéral). */
+@media (max-width: 719px) {
+    .entete {
+        grid-template-columns: minmax(0, 1fr) auto;
+        min-height: 4rem;
+        padding: 0.5rem 0.6rem;
+        gap: 0.4rem;
+    }
+
+    .entete-nav {
+        display: none;
+    }
+
+    .entete-gauche {
+        gap: 0.5rem;
+    }
+
+    .entete-droite,
+    .icones-entete {
+        gap: 0.4rem;
+    }
+
+    .entete-icone,
+    .avatar-entete {
+        width: 2.4rem;
+        height: 2.4rem;
+    }
+
+    .entete .bouton {
+        padding: 0.45rem 0.8rem;
+        font-size: 0.82rem;
+    }
+}
+
+@media (max-width: 400px) {
+    .entete-icone,
+    .avatar-entete {
+        width: 2.25rem;
+        height: 2.25rem;
+    }
+
+    .logo-pastille {
+        width: 1.9rem;
+        height: 1.9rem;
+    }
+}

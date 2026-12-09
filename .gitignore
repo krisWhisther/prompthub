@@ -8,3 +8,5 @@ email_config.json
 televersements/
 prompthub.db-wal
 prompthub.db-shm
+admin_config.json
+*.db

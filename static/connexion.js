@@ -80,11 +80,68 @@ function afficherMessage(element, texte, type) {
     element.className = type ? "message " + type : "message";
 }
 
-// Envoie vers la page d'où le visiteur venait avant d'être redirigé ici
-// (voir redirigerVersConnexion dans script.js), ou l'accueil par défaut.
-function redirectionApresConnexion() {
-    window.location.href = "/bienvenue";
+// Une adresse de retour valable est un chemin de ce site ("/bibliotheque", "/generateur"),
+// jamais l'adresse d'un autre site ni la page de connexion elle-même.
+function adresseDeRetourValide(adresse) {
+    return (
+        typeof adresse === "string" &&
+        /^\/(?![/\\])/.test(adresse) &&
+        !adresse.startsWith("/connexion") &&
+        !adresse.startsWith("/reinitialiser")
+    );
 }
+
+// La page d'où le visiteur venait avant d'être renvoyé ici : soit le serveur l'a mise
+// dans l'adresse (/connexion?suite=/generateur, voir memoriser_page_d_origine dans
+// app.py), soit l'accueil l'a mémorisée (voir redirigerVersConnexion dans script.js).
+function lirePageOrigine() {
+    const dansAdresse = new URLSearchParams(window.location.search).get("suite");
+    if (adresseDeRetourValide(dansAdresse)) {
+        return dansAdresse;
+    }
+    try {
+        const memorisee = sessionStorage.getItem(CLE_REDIRECTION);
+        if (adresseDeRetourValide(memorisee)) {
+            return memorisee;
+        }
+    } catch (erreur) {
+        // Pas de stockage disponible : on se contente de l'adresse.
+    }
+    return null;
+}
+
+// Envoie vers la page d'origine, ou vers /bienvenue par défaut.
+function redirectionApresConnexion() {
+    const origine = lirePageOrigine();
+    try {
+        sessionStorage.removeItem(CLE_REDIRECTION);
+    } catch (erreur) {
+        // Sans importance : la mémoire ne sert qu'une fois.
+    }
+    window.location.href = origine || "/bienvenue";
+}
+
+// Connexion avec un réseau social : on transmet la page d'origine au serveur (?suite=...),
+// qui y ramène la personne une fois connectée (voir connexion_sociale dans app.py).
+function preparerLiensSociaux() {
+    const origine = lirePageOrigine();
+    if (!origine) {
+        return;
+    }
+    // Seuls les réseaux configurés sont des liens <a> (les autres sont des <span> sans adresse).
+    document.querySelectorAll("a.social-icone[href]").forEach((lien) => {
+        lien.href = lien.getAttribute("href").split("?")[0] + "?suite=" + encodeURIComponent(origine);
+        lien.addEventListener("click", () => {
+            try {
+                sessionStorage.removeItem(CLE_REDIRECTION);
+            } catch (erreur) {
+                // Sans importance : la mémoire ne sert qu'une fois.
+            }
+        });
+    });
+}
+
+preparerLiensSociaux();
 
 // ---------- 4. Validation (miroir des règles du serveur, voir app.py) ----------
 // Sert à la fois pour le nom et le prénom (mêmes règles côté serveur, voir
@@ -93,7 +150,8 @@ function nomValide(valeur) {
     if (valeur.length < 2 || valeur.length > 50) {
         return false;
     }
-    return !/[0-9]/.test(valeur);
+    // Des lettres (accentuées ou non), avec espaces, tirets, apostrophes et points : comme le serveur.
+    return /^\p{L}[\p{L}\p{M} '’.-]*$/u.test(valeur);
 }
 
 function emailValide(email) {
@@ -247,11 +305,17 @@ formulaireConnexion.addEventListener("submit", async (evenement) => {
     afficherMessage(messageConnexion, "Connexion en cours...", "");
 
     try {
-        await appelerApi(URL_CONNEXION, {
+        const reponse = await appelerApi(URL_CONNEXION, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(donnees),
         });
+        if (reponse.email_verifie === false) {
+            // Inscription jamais terminée : le serveur vient d'envoyer un nouveau code.
+            afficherMessage(messageConnexion, "Il reste à confirmer ton adresse e-mail.", "ok");
+            ouvrirModaleVerification(reponse.email, reponse.nom_utilisateur, reponse.email_envoye);
+            return;
+        }
         afficherMessage(messageConnexion, "Connecté !", "ok");
         redirectionApresConnexion();
     } catch (erreur) {
@@ -294,8 +358,8 @@ formulaireInscription.addEventListener("submit", async (evenement) => {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ nom: nom, prenom: prenom, email: email, mot_de_passe: motDePasse }),
         });
-        afficherMessage(messageInscription, "Compte créé !", "ok");
-        ouvrirModaleVerification(email, donnees.nom_utilisateur);
+        afficherMessage(messageInscription, donnees.reprise ? "Inscription reprise !" : "Compte créé !", "ok");
+        ouvrirModaleVerification(email, donnees.nom_utilisateur, donnees.email_envoye);
     } catch (erreur) {
         afficherMessage(messageInscription, erreur.message, "erreur");
     }
@@ -349,21 +413,29 @@ formulaireOubli.addEventListener("submit", async (evenement) => {
 
 // ---------- 10. Vérification de l'e-mail (après l'inscription) ----------
 // Pas de bouton pour fermer cette modale (ni clic sur le fond, ni touche Échap) :
-// le compte existe déjà et la session est ouverte (voir inscription() dans app.py),
-// mais l'inscription n'est "complète" qu'une fois le code confirmé.
+// le compte existe déjà, mais la personne n'est pas encore connectée (voir
+// attendre_confirmation dans app.py) : elle ne le sera qu'une fois le code confirmé.
 //
 // pseudoInscrit mémorise le pseudo généré à l'inscription, pour pouvoir l'afficher
 // une fois l'e-mail confirmé (formulaireVerification ci-dessous) : c'est la seule
 // fois où la personne le voit avant de s'en servir pour se connecter.
 let pseudoInscrit = "";
 
-function ouvrirModaleVerification(email, pseudo) {
+function ouvrirModaleVerification(email, pseudo, emailEnvoye) {
     pseudoInscrit = pseudo || "";
-    texteModaleVerification.textContent =
-        "Un code à 6 chiffres vient d'être envoyé à " + email + ". Saisis-le ci-dessous pour terminer ton inscription. " +
-        "Ton pseudo pour te connecter : " + pseudoInscrit + ".";
-    messageVerification.textContent = "";
-    messageVerification.className = "message";
+    if (emailEnvoye === false) {
+        // Le compte existe, mais le serveur n'a pas réussi à envoyer l'e-mail (voir inscription() dans app.py).
+        texteModaleVerification.textContent =
+            "Ton compte existe, mais l'e-mail contenant ton code n'a pas pu être envoyé pour le moment. " +
+            "Clique sur « Renvoyer le code » dans un instant. Ton pseudo pour te connecter : " + pseudoInscrit + ".";
+        afficherMessage(messageVerification, "L'e-mail n'a pas pu partir. Réessaie avec « Renvoyer le code ».", "erreur");
+    } else {
+        texteModaleVerification.textContent =
+            "Un code à 6 chiffres vient d'être envoyé à " + email + ". Saisis-le ci-dessous pour terminer ton inscription. " +
+            "Ton pseudo pour te connecter : " + pseudoInscrit + ".";
+        messageVerification.textContent = "";
+        messageVerification.className = "message";
+    }
     codeVerification.value = "";
     modaleVerification.hidden = false;
     codeVerification.focus();

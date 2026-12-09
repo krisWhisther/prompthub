@@ -2,136 +2,138 @@
 <html lang="fr" data-theme="dark">
 <head>
     <meta charset="UTF-8">
+    <script>
+        // Avant même l'affichage : reprend le thème choisi (même clé que CLE_THEME dans
+        // script.js) pour éviter un flash de la mauvaise couleur, et signale que
+        // JavaScript est actif (les apparitions progressives en ont besoin : voir effets.css).
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem("prompthub-theme") === "light" ? "light" : "dark";
+        } catch (erreur) {
+            document.documentElement.dataset.theme = "dark";
+        }
+        document.documentElement.classList.add("js");
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="PromptHub : une bibliothèque de prompts IA à copier, partager et noter.">
     <title>PromptHub</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='slogan.css') }}">    
+    <link rel="stylesheet" href="{{ url_for('static', filename='entete.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='effets.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='accueil.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='slogan.css') }}">
     <script src="{{ url_for('static', filename='script.js') }}" defer></script>
     <script src="{{ url_for('static', filename='pastille-messagerie.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='slogan.js') }}" defer></script>    
+    <script src="{{ url_for('static', filename='entete.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='effets.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='fond-spatial.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='accueil-scene.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='slogan.js') }}" defer></script>
 </head>
-<body>
+<body class="page-accueil">
 
-    <!-- Bande de navigation : flotte au-dessus du contenu, se range au défilement vers
-         le bas et revient dès qu'on remonte. Floutée et semi-transparente (voir le CSS). -->
-    <header class="entete" id="entete">
-        <div class="entete-gauche">
-            <button id="bouton-menu" class="bouton-icone" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menu-navigation" aria-label="Ouvrir le menu">
-                <span class="icone-menu" aria-hidden="true"></span>
-            </button>
-            <nav id="menu-navigation" class="menu-navigation" hidden>
-                <a href="/bibliotheque" id="lien-bibliotheque" data-protege="true">Bibliothèque</a>
-                <a href="#comment-ca-marche">Comment ça marche</a>
-                <a href="/messagerie" id="lien-messagerie" data-protege="true">Messagerie <span class="pastille-non-lus" data-pastille-messagerie hidden></span></a>
-                <button id="bouton-theme" type="button">Mode clair</button>
-            </nav>
-        </div>
+    <!-- Décor : fond spatial animé (étoiles, poussières, nébuleuses), derrière tout le reste. -->
+    <div class="fond-nebuleuse" aria-hidden="true"><i></i><i></i><i></i></div>
+    <canvas id="fond-spatial" class="fond-spatial" aria-hidden="true"></canvas>
 
-        <a class="logo" href="/" aria-label="PromptHub, accueil">
-            <span class="logo-pastille" aria-hidden="true">✦</span>
-            PromptHub
-        </a>
+    {% include "_entete.html" %}
 
-        <div class="entete-droite">
-            <a id="lien-connexion" class="bouton bouton-principal" href="/connexion">Se connecter</a>
-            <div id="bloc-compte-entete" class="bloc-compte-entete" hidden>
-                <span id="nom-utilisateur-affiche" class="nom-utilisateur-affiche"></span>
-                <span id="badge-admin" class="badge badge-admin" hidden>Admin</span>
-                <button id="bouton-deconnexion" class="bouton bouton-discret" type="button">Se déconnecter</button>
+    <main>
+
+        <!-- En-tête de la page : le slogan et la scène 3D (noyau, orbites, cartes en verre).
+             La scène est construite par accueil-scene.js. -->
+        <section class="hero-scene" aria-labelledby="titre-slogan">
+            <div class="hero-contenu">
+                <p class="hero-badge"><span class="badge-etoile" aria-hidden="true">✦</span> <span data-lettres>Bienvenue sur PromptHub</span></p>
+                <h1 id="titre-slogan" class="hero-slogan">
+                    <span class="mot mot-1" data-lettres>Imaginez.</span>
+                    <span class="mot mot-2" data-lettres>Créez.</span>
+                    <span class="mot mot-3" data-lettres>Innovez.</span>
+                </h1>
             </div>
-        </div>
-    </header>
+            <div class="hero-stage" id="scene-accueil" aria-hidden="true"></div>
+        </section>
 
-    <main class="conteneur">
+        <div class="conteneur">
 
-        <!-- Grille "bento" : des tuiles de tailles différentes -->
-        <section class="bento" aria-label="Présentation de PromptHub">
-
-            <article class="tuile tuile-hero">
-                <p class="etiquette">Bibliothèque collaborative</p>
-                <h1>Trouve le bon prompt, <span class="degrade">en un clic.</span></h1>
+            <article class="tuile tuile-hero verre" data-apparition="0">
+                <h2>Trouve le bon prompt, <span class="degrade">en un clic.</span></h2>
                 <p class="texte-doux">
                     Parcours, copie et note des prompts pour ton assistant IA préféré.
                     Ajoute les tiens pour les partager.
                 </p>
-                <a class="bouton bouton-principal" href="#bibliotheque">Voir la bibliothèque</a>
             </article>
 
-            <article class="tuile tuile-total">
-                <p class="etiquette">Prompts</p>
-                <p class="stat-nombre" id="stat-total">0</p>
-                <p class="texte-doux petit" id="stat-top">Chargement...</p>
-            </article>
-
-            <div class="tuile-slogan" id="slogan" role="img" aria-label="Imaginez. Créez. Innovez.">
-                <span class="slogan-secours" aria-hidden="true">Imaginez. Créez. Innovez.</span>
-            </div>
-
-            <article class="tuile tuile-idee">
-                <p class="etiquette">Idée du moment (serveur Java)</p>
-                <p id="texte-idee" class="texte-idee" aria-live="polite">Clique pour recevoir une idée de prompt.</p>
+            <article class="tuile tuile-idee verre" data-apparition="1">
+                <div class="idee-texte">
+                    <p class="etiquette">Idée du moment (serveur Java)</p>
+                    <p id="texte-idee" class="texte-idee" aria-live="polite">Clique pour recevoir une idée de prompt.</p>
+                    <a id="lien-idee" class="lien-idee" href="/generateur" hidden>En faire un prompt</a>
+                </div>
                 <button id="bouton-idee" class="bouton bouton-principal" type="button">Donne-moi une idée</button>
             </article>
 
-        </section>
+            <!-- Aperçu public de la bibliothèque (voir apercu_prompts dans app.py) : quelques
+                 prompts au hasard, pour donner envie. La bibliothèque complète (recherche,
+                 favoris, notes, tags, commentaires, tes propres prompts...) est sur sa propre
+                 page, réservée aux membres connectés (voir /bibliotheque). -->
+            <section id="bibliotheque" class="bibliotheque" aria-labelledby="titre-bibliotheque">
+                <div class="biblio-apercu-entete" data-apparition="0">
+                    <div class="biblio-titre-bloc">
+                        <h2 id="titre-bibliotheque">La bibliothèque <span class="biblio-total">(<span id="stat-total">…</span>)</span></h2>
+                        <p id="stat-top" class="texte-doux petit">Chargement...</p>
+                    </div>
+                    <a class="bouton bouton-principal" href="/bibliotheque" data-protege="true" id="lien-bibliotheque-complete">Voir la bibliothèque complète</a>
+                </div>
 
-        <!-- Aperçu public de la bibliothèque (voir apercu_prompts dans app.py) : quelques
-             prompts au hasard, pour donner envie. La bibliothèque complète (recherche,
-             favoris, notes, tags, commentaires, tes propres prompts...) est sur sa propre
-             page, réservée aux membres connectés (voir /bibliotheque). -->
-        <section id="bibliotheque" class="bibliotheque" aria-labelledby="titre-bibliotheque">
-            <div class="biblio-apercu-entete">
-                <h2 id="titre-bibliotheque">La bibliothèque</h2>
-                <a class="bouton bouton-principal" href="/bibliotheque" id="lien-bibliotheque-complete">Voir la bibliothèque complète</a>
-            </div>
+                <p id="message-liste" class="message" role="status"></p>
+                <div id="grille-prompts" class="grille-prompts"></div>
+            </section>
 
-            <p id="message-liste" class="message" role="status"></p>
-            <div id="grille-prompts" class="grille-prompts"></div>
-        </section>
+            <!-- Section informative : ouverte à tout le monde, pas d'action à protéger ici. -->
+            <section id="comment-ca-marche" class="section-info verre" aria-labelledby="titre-comment-ca-marche" data-apparition="0">
+                <h2 id="titre-comment-ca-marche">Comment ça marche</h2>
+                <div class="etapes">
+                    <article class="etape">
+                        <p class="etape-numero">1</p>
+                        <h3>Crée ton compte</h3>
+                        <p class="texte-doux">Une seule inscription suffit. Ensuite, tu te reconnectes simplement avec ton pseudo.</p>
+                    </article>
+                    <article class="etape">
+                        <p class="etape-numero">2</p>
+                        <h3>Parcours la bibliothèque</h3>
+                        <p class="texte-doux">Cherche, filtre par catégorie et copie les prompts qui t'intéressent, sans rien avoir à créer.</p>
+                    </article>
+                    <article class="etape">
+                        <p class="etape-numero">3</p>
+                        <h3>Publie et interagis</h3>
+                        <p class="texte-doux">Connecté, rejoins la bibliothèque complète pour ajouter tes prompts, les noter, les mettre en favori et commenter ceux des autres membres.</p>
+                    </article>
+                    <article class="etape">
+                        <p class="etape-numero">4</p>
+                        <h3>Échange en direct</h3>
+                        <p class="texte-doux">Écris en privé à l'auteur d'un prompt ou crée un groupe : les messages arrivent instantanément, avec les accusés de lecture.</p>
+                    </article>
+                </div>
+            </section>
 
-        <!-- Section informative : ouverte à tout le monde, pas d'action à protéger ici. -->
-        <section id="comment-ca-marche" class="section-info" aria-labelledby="titre-comment-ca-marche">
-            <h2 id="titre-comment-ca-marche">Comment ça marche</h2>
-            <div class="etapes">
-                <article class="etape">
-                    <p class="etape-numero">1</p>
-                    <h3>Crée ton compte</h3>
-                    <p class="texte-doux">Une seule inscription suffit. Ensuite, tu te reconnectes simplement avec ton pseudo.</p>
-                </article>
-                <article class="etape">
-                    <p class="etape-numero">2</p>
-                    <h3>Parcours la bibliothèque</h3>
-                    <p class="texte-doux">Cherche, filtre par catégorie et copie les prompts qui t'intéressent, sans rien avoir à créer.</p>
-                </article>
-                <article class="etape">
-                    <p class="etape-numero">3</p>
-                    <h3>Publie et interagis</h3>
-                    <p class="texte-doux">Connecté, rejoins la bibliothèque complète pour ajouter tes prompts, les noter, les mettre en favori et commenter ceux des autres membres.</p>
-                </article>
-                <article class="etape">
-                    <p class="etape-numero">4</p>
-                    <h3>Échange en direct</h3>
-                    <p class="texte-doux">Écris en privé à l'auteur d'un prompt ou crée un groupe : les messages arrivent instantanément, avec les accusés de lecture.</p>
-                </article>
-            </div>
-        </section>
+            <!-- Présentation de la messagerie. La messagerie elle-même est sur sa propre page
+                 (/messagerie), réservée aux membres connectés : le bouton y mène. -->
+            <section id="messagerie" class="section-info verre" aria-labelledby="titre-messagerie" data-apparition="0">
+                <h2 id="titre-messagerie">Messagerie</h2>
+                <p class="texte-doux">
+                    Discute en privé avec un membre ou crée un groupe. Les messages arrivent en direct,
+                    tu vois quand l'autre écrit, et tu peux joindre des images.
+                </p>
+                <a class="bouton bouton-principal" href="/messagerie" data-protege="true" id="lien-messagerie-section">Ouvrir la messagerie</a>
+            </section>
 
-        <!-- Présentation de la messagerie. La messagerie elle-même est sur sa propre page
-             (/messagerie), réservée aux membres connectés : le bouton y mène. -->
-        <section id="messagerie" class="section-info" aria-labelledby="titre-messagerie">
-            <h2 id="titre-messagerie">Messagerie</h2>
-            <p class="texte-doux">
-                Discute en privé avec un membre ou crée un groupe. Les messages arrivent en direct,
-                tu vois quand l'autre écrit, et tu peux joindre des images.
-            </p>
-            <a class="bouton bouton-principal" href="/messagerie" id="lien-messagerie-section">Ouvrir la messagerie</a>
-        </section>
-
+        </div>
     </main>
 
     <footer class="pied">
         Projet d'apprentissage : HTML, CSS, JavaScript, Python, SQL et Java.
+        Imaginez, Créez et Innovez. Repoussez vos limite grâce à des prompts structurer.
+        Sociabilisez avec vos proches et le monde du numérique à travers des discutions privées.
     </footer>
 
 </body>

@@ -1,0 +1,420 @@
+// ============================================================
+// PromptHub - entete.js
+// Comportement de la bande commune (templates/_entete.html), sur toutes les pages :
+//   1. panneau latéral du menu     2. rangement de la bande au défilement
+//   3. page active + trait lumineux qui glisse      4. bascule clair / sombre (étiquettes)
+//   5. état de connexion (profil rond, icônes, panneau)
+//   6. pastille des notifications
+// ============================================================
+
+(function () {
+    "use strict";
+
+    const URL_SESSION = "/api/session";
+    const URL_COMPTEUR_NOTIFICATIONS = "/api/espace/notifications/compteur";
+    const SEUIL_SCROLL_ENTETE = 80;
+    const DELAI_NOTIFICATIONS = 60000;
+
+    const entete = document.getElementById("entete");
+    if (!entete) {
+        return;
+    }
+
+    const boutonMenu = document.getElementById("bouton-menu");
+    const panneau = document.getElementById("panneau-lateral");
+    const voile = document.getElementById("voile-panneau");
+    const boutonFermer = document.getElementById("panneau-fermer");
+    const groupes = Array.from(panneau.querySelectorAll(".panneau-groupe"));
+    const nav = entete.querySelector(".entete-nav");
+    const indicateurNav = nav.querySelector(".entete-indicateur");
+    const liensNav = Array.from(nav.querySelectorAll(".nav-lien"));
+    const boutonTheme = document.getElementById("bouton-theme");
+    const lienConnexion = document.getElementById("lien-connexion");
+    const blocCompte = document.getElementById("bloc-compte-entete");
+    const nomAffiche = document.getElementById("nom-utilisateur-affiche");
+    const badgeAdmin = document.getElementById("badge-admin");
+
+    const telephone = window.matchMedia("(max-width: 719px)");
+
+    // ---------- 1. Panneau latéral ----------
+    let dernierFocus = null;
+
+    function panneauOuvert() {
+        return panneau.classList.contains("ouvert");
+    }
+
+    function ouvrirPanneau() {
+        if (panneauOuvert()) {
+            return;
+        }
+        dernierFocus = document.activeElement;
+        entete.classList.remove("entete-cachee");
+        ouvrirGroupeDeLaPage();
+        panneau.classList.add("ouvert");
+        voile.classList.add("ouvert");
+        panneau.setAttribute("aria-hidden", "false");
+        boutonMenu.setAttribute("aria-expanded", "true");
+        window.requestAnimationFrame(function () {
+            boutonFermer.focus();
+        });
+    }
+
+    function fermerPanneau(rendreLeFocus) {
+        if (!panneauOuvert()) {
+            return;
+        }
+        panneau.classList.remove("ouvert");
+        voile.classList.remove("ouvert");
+        panneau.setAttribute("aria-hidden", "true");
+        boutonMenu.setAttribute("aria-expanded", "false");
+        if (rendreLeFocus !== false && dernierFocus && dernierFocus.focus) {
+            dernierFocus.focus();
+        }
+        dernierFocus = null;
+    }
+
+    boutonMenu.addEventListener("click", function () {
+        if (panneauOuvert()) {
+            fermerPanneau();
+        } else {
+            ouvrirPanneau();
+        }
+    });
+    boutonFermer.addEventListener("click", function () {
+        fermerPanneau();
+    });
+    voile.addEventListener("click", function () {
+        fermerPanneau();
+    });
+
+    // Le voile ne laisse pas la page défiler derrière le panneau.
+    voile.addEventListener("wheel", function (evenement) {
+        evenement.preventDefault();
+    }, { passive: false });
+    voile.addEventListener("touchmove", function (evenement) {
+        evenement.preventDefault();
+    }, { passive: false });
+
+    // Un clic sur un lien du panneau le referme (utile quand le lien reste sur la même page).
+    panneau.addEventListener("click", function (evenement) {
+        if (evenement.target.closest("a.panneau-lien, a.panneau-profil")) {
+            fermerPanneau(false);
+        }
+    });
+
+    // Une seule grande ligne ouverte à la fois : ouvrir l'une referme les autres.
+    function basculerGroupe(groupe, ouvrir) {
+        groupe.classList.toggle("ouvert", ouvrir);
+        groupe.querySelector(".panneau-ligne").setAttribute("aria-expanded", ouvrir ? "true" : "false");
+    }
+
+    groupes.forEach(function (groupe) {
+        groupe.querySelector(".panneau-ligne").addEventListener("click", function () {
+            const ouvrir = !groupe.classList.contains("ouvert");
+            groupes.forEach(function (autre) {
+                basculerGroupe(autre, autre === groupe && ouvrir);
+            });
+        });
+    });
+
+    // À l'ouverture, la grande ligne qui contient la page où l'on se trouve est dépliée.
+    function ouvrirGroupeDeLaPage() {
+        const courant = panneau.querySelector(".panneau-lien[aria-current='page']");
+        if (!courant) {
+            return;
+        }
+        const groupeCourant = courant.closest(".panneau-groupe");
+        groupes.forEach(function (groupe) {
+            basculerGroupe(groupe, groupe === groupeCourant);
+        });
+    }
+
+    // Échap ferme le panneau ; Tab reste à l'intérieur tant qu'il est ouvert.
+    function elementsFocalisables() {
+        return Array.from(panneau.querySelectorAll("a[href], button:not([disabled])")).filter(function (element) {
+            if (element.closest("[hidden]")) {
+                return false;
+            }
+            return element.checkVisibility ? element.checkVisibility({ visibilityProperty: true }) : element.offsetParent !== null;
+        });
+    }
+
+    document.addEventListener("keydown", function (evenement) {
+        if (!panneauOuvert()) {
+            return;
+        }
+        if (evenement.key === "Escape") {
+            fermerPanneau();
+            return;
+        }
+        if (evenement.key === "Tab") {
+            const liste = elementsFocalisables();
+            if (liste.length === 0) {
+                return;
+            }
+            const premier = liste[0];
+            const dernier = liste[liste.length - 1];
+            if (evenement.shiftKey && document.activeElement === premier) {
+                evenement.preventDefault();
+                dernier.focus();
+            } else if (!evenement.shiftKey && document.activeElement === dernier) {
+                evenement.preventDefault();
+                premier.focus();
+            }
+        }
+    });
+
+    // ---------- 2. La bande se range en descendant, revient en remontant ----------
+    // Sauf sur la messagerie : la page n'y défile pas, et la bande doit rester à sa place.
+    const rangementActif = !document.body.classList.contains("page-messagerie");
+    let dernierScrollY = window.scrollY;
+
+    function gererScroll() {
+        const y = window.scrollY;
+        entete.classList.toggle("entete-opaque", y > 24);
+        if (rangementActif) {
+            if (y <= SEUIL_SCROLL_ENTETE) {
+                entete.classList.remove("entete-cachee");
+            } else if (y > dernierScrollY) {
+                entete.classList.add("entete-cachee");
+            } else {
+                entete.classList.remove("entete-cachee");
+            }
+        }
+        dernierScrollY = y;
+    }
+
+    window.addEventListener("scroll", gererScroll, { passive: true });
+    gererScroll();
+
+    // Un clavier ou un lecteur d'écran qui atteint la bande doit toujours la voir.
+    entete.addEventListener("focusin", function () {
+        entete.classList.remove("entete-cachee");
+    });
+
+    // ---------- 3. Page active et trait lumineux ----------
+    // Un lien est "la page active" quand son adresse (chemin + ancre) est celle de la page.
+    function sansBarreFinale(chemin) {
+        return chemin.replace(/\/+$/, "") || "/";
+    }
+
+    function marquerPageActive() {
+        const chemin = sansBarreFinale(window.location.pathname);
+        const ancre = window.location.hash;
+        document.querySelectorAll("#entete a[href], #panneau-lateral a[href]").forEach(function (lien) {
+            const adresse = new URL(lien.href, window.location.href);
+            let actif = adresse.origin === window.location.origin
+                && sansBarreFinale(adresse.pathname) === chemin
+                && adresse.hash === ancre;
+            // Le profil rond de la bande reste allumé sur tous les onglets du profil.
+            if (lien.id === "lien-profil-entete") {
+                actif = chemin === "/mon-profil" || chemin.indexOf("/mon-profil/") === 0;
+            }
+            if (actif && !lien.classList.contains("logo")) {
+                lien.setAttribute("aria-current", "page");
+            } else {
+                lien.removeAttribute("aria-current");
+            }
+        });
+        placerIndicateurNav(lienNavActif());
+    }
+
+    function lienNavActif() {
+        return nav.querySelector(".nav-lien[aria-current='page']");
+    }
+
+    function placerIndicateurNav(lien) {
+        if (!lien || telephone.matches) {
+            indicateurNav.classList.remove("visible");
+            return;
+        }
+        const zoneNav = nav.getBoundingClientRect();
+        const zoneLien = lien.getBoundingClientRect();
+        if (!zoneLien.width) {
+            return;
+        }
+        indicateurNav.style.setProperty("--decalage", Math.round(zoneLien.left - zoneNav.left + 14) + "px");
+        indicateurNav.style.setProperty("--largeur", Math.round(zoneLien.width - 28) + "px");
+        indicateurNav.classList.add("visible");
+    }
+
+    liensNav.forEach(function (lien) {
+        lien.addEventListener("pointerenter", function () {
+            placerIndicateurNav(lien);
+        });
+        lien.addEventListener("focus", function () {
+            placerIndicateurNav(lien);
+        });
+    });
+
+    nav.addEventListener("pointerleave", function () {
+        placerIndicateurNav(lienNavActif());
+    });
+
+    window.addEventListener("resize", function () {
+        placerIndicateurNav(lienNavActif());
+    });
+    telephone.addEventListener("change", function () {
+        placerIndicateurNav(lienNavActif());
+    });
+    window.addEventListener("hashchange", marquerPageActive);
+    window.addEventListener("popstate", marquerPageActive);
+    // Les pages qui changent d'adresse sans se recharger (onglets du profil) préviennent ainsi.
+    window.addEventListener("prompthub:navigation", marquerPageActive);
+
+    // ---------- 4. Bascule clair / sombre ----------
+    // Chaque page a son propre script qui change le thème quand on clique sur
+    // #bouton-theme (l'interrupteur du panneau). Ici, on tient seulement à jour ses
+    // étiquettes pour les lecteurs d'écran.
+    function majTheme() {
+        const sombre = document.documentElement.dataset.theme !== "light";
+        const consigne = sombre ? "Passer en mode clair" : "Passer en mode sombre";
+        boutonTheme.setAttribute("aria-label", consigne);
+        boutonTheme.setAttribute("title", consigne);
+        boutonTheme.setAttribute("aria-pressed", sombre ? "false" : "true");
+    }
+
+    new MutationObserver(majTheme).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"]
+    });
+    majTheme();
+
+    // ---------- 5. État de connexion ----------
+    // La couleur du profil rond dépend du pseudo : toujours la même pour le même membre.
+    function teinteDepuis(texte) {
+        let valeur = 0;
+        Array.from(texte).forEach(function (lettre) {
+            valeur = (valeur * 31 + lettre.codePointAt(0)) % 360;
+        });
+        return valeur;
+    }
+
+    function initiale(nom) {
+        const premiere = Array.from(nom.trim())[0];
+        return premiere ? premiere.toUpperCase() : "?";
+    }
+
+    // Met la bande et le panneau d'accord avec ce que montrent #bloc-compte-entete (visible
+    // = connecté) et le pseudo. Comme ça, quand un autre script (script.js, bibliotheque.js...)
+    // change ces éléments, par exemple à la déconnexion, tout suit tout seul.
+    function appliquerEtat() {
+        const connecte = !blocCompte.hidden;
+        const nom = nomAffiche.textContent.trim();
+        document.querySelectorAll("[data-connecte]").forEach(function (element) {
+            element.hidden = !connecte;
+        });
+        document.querySelectorAll("[data-visiteur]").forEach(function (element) {
+            element.hidden = connecte;
+        });
+        document.querySelectorAll("[data-avatar]").forEach(function (element) {
+            element.textContent = initiale(nom);
+            element.style.setProperty("--teinte", String(teinteDepuis(nom)));
+        });
+        if (connecte) {
+            lancerNotifications();
+        } else {
+            arreterNotifications();
+        }
+        placerIndicateurNav(lienNavActif());
+    }
+
+    new MutationObserver(appliquerEtat).observe(blocCompte, { attributes: true, attributeFilter: ["hidden"] });
+    new MutationObserver(appliquerEtat).observe(nomAffiche, { childList: true, characterData: true, subtree: true });
+
+    function afficherCompte(nomUtilisateur, estAdmin) {
+        const connecte = Boolean(nomUtilisateur);
+        lienConnexion.hidden = connecte;
+        blocCompte.hidden = !connecte;
+        if (connecte) {
+            nomAffiche.textContent = nomUtilisateur;
+        }
+        badgeAdmin.hidden = !(connecte && estAdmin);
+        appliquerEtat();
+    }
+
+    async function chargerCompte() {
+        try {
+            const reponse = await fetch(URL_SESSION, { credentials: "same-origin" });
+            if (!reponse.ok) {
+                throw new Error("Session indisponible");
+            }
+            const etat = await reponse.json();
+            afficherCompte(etat.nom_utilisateur, etat.est_admin);
+        } catch (erreur) {
+            afficherCompte(null, false);
+        }
+    }
+
+    // ---------- 6. Pastille des notifications ----------
+    let minuterie = null;
+
+    function afficherPastilleNotifications(nombre) {
+        document.querySelectorAll("[data-pastille-notifications]").forEach(function (pastille) {
+            pastille.hidden = !(nombre > 0);
+            pastille.textContent = nombre > 99 ? "99+" : String(nombre);
+        });
+    }
+
+    async function rafraichirNotifications() {
+        if (blocCompte.hidden) {
+            return;
+        }
+        try {
+            const reponse = await fetch(URL_COMPTEUR_NOTIFICATIONS, { credentials: "same-origin" });
+            if (!reponse.ok) {
+                return;
+            }
+            const donnees = await reponse.json();
+            afficherPastilleNotifications(donnees.non_lues);
+        } catch (erreur) {
+            // Pas grave : la pastille se mettra à jour au prochain passage.
+        }
+    }
+
+    function lancerNotifications() {
+        if (minuterie !== null) {
+            return;
+        }
+        rafraichirNotifications();
+        minuterie = window.setInterval(function () {
+            if (!document.hidden) {
+                rafraichirNotifications();
+            }
+        }, DELAI_NOTIFICATIONS);
+    }
+
+    function arreterNotifications() {
+        if (minuterie !== null) {
+            window.clearInterval(minuterie);
+            minuterie = null;
+        }
+        afficherPastilleNotifications(0);
+    }
+
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) {
+            rafraichirNotifications();
+        }
+    });
+    // La page des notifications prévient quand tout est lu.
+    window.addEventListener("prompthub:notifications-lues", function () {
+        afficherPastilleNotifications(0);
+    });
+
+    // ---------- 7. Démarrage ----------
+    window.PromptHub = Object.assign(window.PromptHub || {}, {
+        teinte: teinteDepuis,
+        initiale: initiale,
+        marquerPageActive: marquerPageActive,
+        rafraichirNotifications: rafraichirNotifications
+    });
+
+    marquerPageActive();
+    chargerCompte();
+
+    // Les polices et la mise en page finissent de se calculer un instant après : on replace le trait.
+    window.addEventListener("load", function () {
+        placerIndicateurNav(lienNavActif());
+    });
+})();

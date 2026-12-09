@@ -1,0 +1,1100 @@
+/* ============================================================
+   PromptHub - espace.css
+   Les pages de l'espace personnel : profil façon Facebook (/mon-profil),
+   notifications (/notifications) et pages du menu latéral (/espace/...).
+   Les couleurs viennent de style.css : le thème clair / sombre s'applique tout seul.
+   1. Fond et mise en page   2. Cartes communes        3. Couverture et identité
+   4. Onglets du profil      5. Onglet "Tout"          6. Publications (prompts)
+   7. Onglet "À propos"      8. Vidéos                 9. Notifications
+   10. Pages d'attente       11. Petits écrans
+   ============================================================ */
+
+/* ---------- 1. Fond et mise en page ---------- */
+/* Le fond est posé sur un calque fixe : il ne se redessine pas quand on défile (léger pour
+   un petit ordinateur). Même palette que l'accueil, sans animation. */
+body.page-espace {
+    background: #050611;
+}
+
+:root[data-theme="light"] body.page-espace {
+    background: #f6f5ff;
+}
+
+body.page-espace::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(1100px 700px at 78% 6%, rgba(86, 70, 235, 0.26), transparent 62%),
+        radial-gradient(900px 620px at 4% 34%, rgba(150, 50, 220, 0.14), transparent 60%),
+        radial-gradient(1000px 700px at 96% 78%, rgba(25, 125, 230, 0.14), transparent 62%),
+        linear-gradient(180deg, #050611 0%, #070818 55%, #04050e 100%);
+}
+
+:root[data-theme="light"] body.page-espace::before {
+    background:
+        radial-gradient(1100px 700px at 78% 6%, rgba(120, 100, 255, 0.18), transparent 62%),
+        radial-gradient(900px 620px at 4% 34%, rgba(200, 120, 255, 0.10), transparent 60%),
+        radial-gradient(1000px 700px at 96% 78%, rgba(60, 170, 255, 0.12), transparent 62%),
+        linear-gradient(180deg, #f6f5ff 0%, #eceffb 100%);
+}
+
+.espace-conteneur {
+    width: min(1120px, 100% - 2rem);
+    margin-inline: auto;
+    padding: calc(var(--hauteur-entete) + 1.25rem) 0 3rem;
+}
+
+.espace-etroit {
+    width: min(760px, 100% - 2rem);
+}
+
+/* ---------- 2. Cartes communes ---------- */
+.carte-espace {
+    padding: 1.25rem;
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-clair) 18%, var(--bordure));
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+}
+
+.carte-espace + .carte-espace {
+    margin-top: 1rem;
+}
+
+.carte-espace h2 {
+    font-size: 1.15rem;
+}
+
+.carte-entete-ligne {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+}
+
+.lien-discret {
+    border: none;
+    background: none;
+    padding: 0;
+    color: var(--accent-clair);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.lien-discret:hover,
+.lien-discret:focus-visible {
+    text-decoration: underline;
+}
+
+.bouton-rond-petit {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+    border: 1px solid var(--bordure);
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--texte);
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.bouton-rond-petit:hover,
+.bouton-rond-petit:focus-visible {
+    border-color: var(--accent-clair);
+}
+
+.etat-vide {
+    padding: 1.5rem 1rem;
+    text-align: center;
+    color: var(--texte-doux);
+}
+
+.etat-vide .bouton {
+    margin-top: 0.9rem;
+}
+
+/* Texte lu seulement par les lecteurs d'écran */
+.sr-seulement {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---------- 3. Couverture et identité ---------- */
+.profil-entete {
+    padding: 0;
+    overflow: hidden;
+}
+
+.profil-couverture {
+    position: relative;
+    height: clamp(150px, 22vw, 250px);
+    --c1: #5b3df0;
+    --c2: #22b8e8;
+    background:
+        radial-gradient(circle at 18% 28%, rgba(255, 255, 255, 0.22), transparent 36%),
+        radial-gradient(circle at 82% 78%, rgba(255, 255, 255, 0.14), transparent 40%),
+        linear-gradient(120deg, var(--c1), var(--c2));
+}
+
+.profil-couverture[data-couverture="1"] { --c1: #c026d3; --c2: #6d4aff; }
+.profil-couverture[data-couverture="2"] { --c1: #1d4ed8; --c2: #14b8a6; }
+.profil-couverture[data-couverture="3"] { --c1: #f97316; --c2: #ec4899; }
+.profil-couverture[data-couverture="4"] { --c1: #059669; --c2: #06b6d4; }
+.profil-couverture[data-couverture="5"] { --c1: #0b1030; --c2: #3b2f9a; }
+
+.profil-couverture-bouton {
+    position: absolute;
+    right: 1rem;
+    bottom: 1rem;
+    padding: 0.45rem 0.9rem;
+    border: none;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #14172b;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.profil-couverture-bouton:hover,
+.profil-couverture-bouton:focus-visible {
+    background: #ffffff;
+}
+
+.profil-identite {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1rem 1.4rem;
+    padding: 0 1.5rem 1.25rem;
+}
+
+.avatar-profil {
+    position: relative;
+    z-index: 2;
+    width: 8.5rem;
+    height: 8.5rem;
+    margin-top: -4.25rem;
+    font-size: 3.4rem;
+    box-shadow:
+        0 0 0 5px color-mix(in srgb, var(--surface) 96%, transparent),
+        0 0 0 8px var(--accent);
+}
+
+.profil-qui {
+    flex: 1 1 16rem;
+    min-width: 0;
+    padding-top: 0.75rem;
+}
+
+.profil-nom-ligne {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.7rem;
+}
+
+.profil-nom-ligne h1 {
+    font-size: clamp(1.5rem, 3.2vw, 2rem);
+    overflow-wrap: anywhere;
+}
+
+.profil-chiffres {
+    margin-top: 0.35rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.profil-sous-titre {
+    margin-top: 0.1rem;
+    font-size: 0.92rem;
+    color: var(--texte-doux);
+}
+
+.profil-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+/* ---------- 4. Onglets du profil ---------- */
+.profil-onglets {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0 1.5rem;
+    padding: 0.35rem 0 0;
+    border-top: 1px solid var(--bordure);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.profil-onglets::-webkit-scrollbar {
+    display: none;
+}
+
+.profil-onglet {
+    position: relative;
+    flex: none;
+    padding: 0.8rem 1rem;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    color: var(--texte-doux);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.2s ease, background 0.2s ease;
+}
+
+.profil-onglet:hover,
+.profil-onglet:focus-visible {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--texte);
+}
+
+.profil-onglet[aria-selected="true"] {
+    color: var(--accent-clair);
+}
+
+.profil-onglet[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0.7rem;
+    right: 0.7rem;
+    bottom: 0;
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent-clair), var(--cyan));
+}
+
+.profil-panneau {
+    margin-top: 1rem;
+    scroll-margin-top: calc(var(--hauteur-entete) + 1rem);
+}
+
+/* ---------- 5. Onglet "Tout" ---------- */
+.profil-grille {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.profil-colonne > .carte-espace + .carte-espace {
+    margin-top: 1rem;
+}
+
+.liste-infos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.liste-infos li {
+    display: flex;
+    gap: 0.7rem;
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+}
+
+.liste-infos .puce-info {
+    flex: none;
+    width: 1.5rem;
+    text-align: center;
+}
+
+.liste-infos a {
+    color: var(--accent-clair);
+    font-weight: 600;
+}
+
+.stats-grille {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.6rem;
+}
+
+.stat-bloc {
+    padding: 0.8rem 0.9rem;
+    border: 1px solid var(--bordure);
+    border-radius: 14px;
+    background: var(--surface-2);
+}
+
+.stat-bloc strong {
+    display: block;
+    font-size: 1.5rem;
+    line-height: 1.1;
+}
+
+.stat-bloc span {
+    font-size: 0.82rem;
+    color: var(--texte-doux);
+}
+
+.composer {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.composer .avatar-rond {
+    width: 2.7rem;
+    height: 2.7rem;
+}
+
+.composer-champ {
+    flex: 1;
+    min-width: 0;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--bordure);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--texte-doux);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.composer-champ:hover,
+.composer-champ:focus-visible {
+    border-color: var(--accent-clair);
+}
+
+.composer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--bordure);
+}
+
+.composer-actions .bouton {
+    flex: 1 1 8rem;
+}
+
+.bascule-vue {
+    display: inline-flex;
+    padding: 0.2rem;
+    border: 1px solid var(--bordure);
+    border-radius: 999px;
+    background: var(--surface-2);
+}
+
+.bascule-vue button {
+    padding: 0.3rem 0.85rem;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--texte-doux);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.bascule-vue button[aria-pressed="true"] {
+    background: var(--accent);
+    color: #ffffff;
+}
+
+/* ---------- 6. Publications (les prompts) ---------- */
+.fil-publications {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.fil-publications.en-grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.publication {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.1rem;
+    border: 1px solid var(--bordure);
+    border-radius: 18px;
+    background: var(--surface-2);
+}
+
+.publication-entete {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+}
+
+.publication-entete .avatar-rond {
+    width: 2.4rem;
+    height: 2.4rem;
+    font-size: 0.95rem;
+    box-shadow: none;
+}
+
+.publication-qui {
+    flex: 1;
+    min-width: 0;
+}
+
+.publication-qui strong {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.publication-qui span {
+    font-size: 0.8rem;
+    color: var(--texte-doux);
+}
+
+.publication h3 {
+    font-size: 1.1rem;
+}
+
+.publication-texte {
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.95rem;
+    color: var(--texte-doux);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.puces-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.puces-tags li {
+    padding: 0.15rem 0.6rem;
+    border: 1px solid var(--bordure);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent-clair);
+}
+
+.publication-pied {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--bordure);
+}
+
+.publication-chiffres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--texte-doux);
+}
+
+.publication-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.publication-actions .bouton {
+    padding: 0.4rem 0.9rem;
+    font-size: 0.88rem;
+}
+
+.etoiles-pleines {
+    color: #f6b73c;
+}
+
+/* ---------- 7. Onglet "À propos" ---------- */
+.apropos {
+    display: grid;
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.apropos-menu {
+    position: sticky;
+    top: calc(var(--hauteur-entete) + 1rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.apropos-menu h2 {
+    margin-bottom: 0.5rem;
+}
+
+.apropos-menu button {
+    padding: 0.6rem 0.85rem;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    color: var(--texte-doux);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.apropos-menu button:hover,
+.apropos-menu button:focus-visible {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--texte);
+}
+
+.apropos-menu button[aria-current="true"] {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--accent-clair);
+}
+
+.apropos-section h2 {
+    margin-bottom: 1rem;
+}
+
+.apropos-ligne {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-top: 1px solid var(--bordure);
+}
+
+.apropos-ligne:first-of-type {
+    border-top: none;
+}
+
+.apropos-ligne dt {
+    margin-bottom: 0.1rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--texte-doux);
+}
+
+.apropos-ligne dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.apropos-ligne a {
+    color: var(--accent-clair);
+    font-weight: 600;
+}
+
+.valeur-vide {
+    color: var(--texte-doux);
+    font-style: italic;
+}
+
+.formulaire-profil {
+    display: grid;
+    gap: 0.9rem;
+}
+
+.formulaire-profil .champ small {
+    color: var(--texte-doux);
+}
+
+.formulaire-profil-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.chips-interets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chips-interets li {
+    padding: 0.3rem 0.8rem;
+    border: 1px solid color-mix(in srgb, var(--accent-clair) 40%, var(--bordure));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+/* ---------- 8. Vidéos ---------- */
+.grille-videos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+}
+
+.carte-video {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--bordure);
+    border-radius: 18px;
+    background: var(--surface-2);
+}
+
+.video-lecteur {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background:
+        var(--miniature, none),
+        radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.18), transparent 45%),
+        linear-gradient(135deg, #2a1f78, #0f6fa3);
+    background-size: cover;
+    background-position: center;
+}
+
+.video-facade {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+.video-lecteur iframe,
+.video-lecteur video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: #000000;
+}
+
+.video-lecture-pastille {
+    display: grid;
+    place-items: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    border-radius: 50%;
+    background: rgba(10, 10, 30, 0.7);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+    color: #ffffff;
+    font-size: 1.2rem;
+    padding-left: 0.2rem;
+}
+
+.video-lecteur:hover .video-lecture-pastille,
+.video-lecteur:focus-visible .video-lecture-pastille {
+    background: var(--accent);
+}
+
+.carte-video-corps {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 0.35rem;
+    padding: 0.9rem 1rem 1rem;
+}
+
+.carte-video-corps h3 {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.carte-video-corps p {
+    font-size: 0.9rem;
+    color: var(--texte-doux);
+    overflow-wrap: anywhere;
+}
+
+.carte-video-pied {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--texte-doux);
+}
+
+.bouton-supprimer {
+    padding: 0.3rem 0.75rem;
+    font-size: 0.82rem;
+}
+
+.bouton-supprimer:hover:not(:disabled) {
+    border-color: var(--erreur);
+    color: var(--erreur);
+}
+
+/* ---------- 9. Notifications ---------- */
+.notif-entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.notif-entete h1 {
+    font-size: clamp(1.6rem, 3.4vw, 2.1rem);
+}
+
+.notif-outils {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.notif-groupe-titre {
+    margin: 1.2rem 0 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--texte-doux);
+}
+
+.notif-liste {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.notif {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--bordure);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.15s ease, background 0.2s ease;
+}
+
+.notif:hover,
+.notif:focus-visible {
+    border-color: var(--accent-clair);
+}
+
+.notif.nouvelle {
+    border-color: color-mix(in srgb, var(--accent-clair) 55%, var(--bordure));
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+.notif.nouvelle::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 1rem;
+    width: 0.65rem;
+    height: 0.65rem;
+    margin-top: -0.32rem;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+}
+
+.notif-avatar {
+    position: relative;
+    flex: none;
+}
+
+.notif-avatar .avatar-rond {
+    width: 2.9rem;
+    height: 2.9rem;
+    font-size: 1.1rem;
+    box-shadow: none;
+}
+
+.notif-type {
+    position: absolute;
+    right: -0.25rem;
+    bottom: -0.25rem;
+    display: grid;
+    place-items: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    border: 2px solid var(--surface);
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 0.72rem;
+    line-height: 1;
+}
+
+.notif-type.t-favori { background: #ef4468; }
+.notif-type.t-note { background: #e5a21c; }
+.notif-type.t-bienvenue { background: var(--cyan); }
+
+.notif-corps {
+    flex: 1;
+    min-width: 0;
+    padding-right: 1.4rem;
+}
+
+.notif-texte {
+    overflow-wrap: anywhere;
+}
+
+.notif-extrait {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-top: 0.25rem;
+    font-size: 0.9rem;
+    font-style: italic;
+    color: var(--texte-doux);
+    overflow-wrap: anywhere;
+}
+
+.notif-date {
+    margin-top: 0.25rem;
+    font-size: 0.8rem;
+    color: var(--texte-doux);
+}
+
+/* ---------- 10. Pages d'attente et pages d'information ---------- */
+.page-info {
+    padding: 2rem 2rem 1.75rem;
+    text-align: center;
+}
+
+.page-info-icone {
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    margin: 0 auto 1rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--accent) 40%, var(--surface-2)),
+        color-mix(in srgb, var(--cyan) 25%, var(--surface-2)));
+}
+
+.page-info-icone .icone {
+    width: 2.2rem;
+    height: 2.2rem;
+}
+
+.page-info h1 {
+    font-size: clamp(1.6rem, 3.6vw, 2.2rem);
+}
+
+.page-info .puce-bientot {
+    display: inline-block;
+    margin-top: 0.7rem;
+    padding: 0.2rem 0.8rem;
+    font-size: 0.78rem;
+}
+
+.page-info .resume {
+    max-width: 34rem;
+    margin: 0.9rem auto 0;
+    font-size: 1.05rem;
+}
+
+.page-info h2 {
+    margin: 1.8rem 0 0.8rem;
+    font-size: 1.05rem;
+}
+
+.page-info p + p {
+    margin-top: 0.8rem;
+}
+
+.liste-prevue {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0 auto;
+    padding: 0;
+    max-width: 30rem;
+    list-style: none;
+    text-align: left;
+}
+
+.liste-prevue li {
+    display: flex;
+    gap: 0.7rem;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    background: var(--surface-2);
+}
+
+.liste-prevue li::before {
+    content: "✦";
+    color: var(--accent-clair);
+}
+
+.faq {
+    max-width: 34rem;
+    margin: 1.5rem auto 0;
+    text-align: left;
+}
+
+.faq details {
+    margin-top: 0.5rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    background: var(--surface-2);
+}
+
+.faq summary {
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.faq details p {
+    margin-top: 0.6rem;
+    color: var(--texte-doux);
+}
+
+.fiche-compte {
+    max-width: 28rem;
+    margin: 1.5rem auto 0;
+    text-align: left;
+}
+
+.fiche-compte div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-top: 1px solid var(--bordure);
+}
+
+.fiche-compte dt {
+    color: var(--texte-doux);
+}
+
+.fiche-compte dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.page-info-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: 1.8rem;
+}
+
+/* ---------- 11. Petits écrans ---------- */
+@media (max-width: 900px) {
+    .profil-grille,
+    .apropos {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .apropos-menu {
+        position: static;
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 0.3rem;
+    }
+
+    .apropos-menu h2 {
+        display: none;
+    }
+
+    .apropos-menu button {
+        flex: none;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 719px) {
+    /* L'avatar, centré, recouvrirait le bouton du bas de la couverture : il passe en haut. */
+    .profil-couverture-bouton {
+        top: 0.75rem;
+        right: 0.75rem;
+        bottom: auto;
+    }
+
+    .profil-identite {
+        justify-content: center;
+        padding: 0 1rem 1rem;
+        text-align: center;
+    }
+
+    .profil-qui {
+        flex-basis: 100%;
+    }
+
+    .profil-nom-ligne {
+        justify-content: center;
+    }
+
+    .profil-actions {
+        justify-content: center;
+    }
+
+    .profil-onglets {
+        margin: 0 0.5rem;
+    }
+
+    .page-info {
+        padding: 1.5rem 1.1rem;
+    }
+}

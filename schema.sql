@@ -20,9 +20,9 @@ PRAGMA journal_mode = WAL;
 -- email_verifie : passe à 1 une fois le code reçu par e-mail confirmé (voir
 -- generer_code_verification / verifier_email dans app.py).
 -- est_admin : droits d'administration (modifier/supprimer n'importe quel prompt ou
--- commentaire). Attribué automatiquement à la connexion si l'e-mail du compte
--- figure dans admin_config.json (voir promouvoir_si_admin dans app.py) : pas besoin
--- de toucher la base à la main pour désigner un administrateur.
+-- commentaire). Attribué automatiquement dès que le compte a confirmé son e-mail et que
+-- celui-ci figure dans admin_config.json (voir promouvoir_si_admin dans app.py) : pas
+-- besoin de toucher la base à la main pour désigner un administrateur.
 -- derniere_vue : l'instant (UTC) où le membre a quitté la messagerie pour la dernière
 -- fois, affiché "vu à 14:03" dans les conversations (voir messagerie.py).
 CREATE TABLE IF NOT EXISTS utilisateurs (
@@ -140,41 +140,14 @@ CREATE TABLE IF NOT EXISTS votes_commentaires (
     PRIMARY KEY (commentaire_id, utilisateur_id)
 );
 
--- 10. Quelques prompts de départ, répartis sur les 5 catégories actuelles de la
--- bibliothèque (voir CATEGORIES dans app.py ; liste encore amenée à grandir).
--- INSERT OR IGNORE : si le titre existe déjà, la ligne est simplement ignorée.
--- Dans un texte SQL, une apostrophe se double : l'IA devient l''IA.
-INSERT OR IGNORE INTO prompts (titre, contenu, categorie) VALUES
-    ('Idées de posts réseaux sociaux',
-     'Propose-moi 10 idées de posts pour [réseau social] sur le thème [thème], avec pour chacune une accroche et un format (photo, carrousel, vidéo courte...).',
-     'Création de contenu'),
-    ('Légende accrocheuse',
-     'Écris 3 légendes différentes (une drôle, une inspirante, une informative) pour cette publication : [décris ta photo ou ta vidéo].',
-     'Création de contenu'),
-    ('Prompt retouche photo IA',
-     'Décris une retouche à appliquer à cette photo avec un outil de génération d''image : [décris la photo et le résultat voulu] (éclairage, ambiance, arrière-plan).',
-     'Éditeurs de photo (IA)'),
-    ('Changer l''arrière-plan',
-     'Propose un nouvel arrière-plan cohérent avec ce sujet pour un outil d''édition photo IA : [décris le sujet de la photo], dans une ambiance [ambiance souhaitée].',
-     'Éditeurs de photo (IA)'),
-    ('Résumeur express',
-     'Résume le texte suivant en 5 points clés maximum, avec un langage simple. Texte : [colle ton texte ici]',
-     'Analyse, correction, résumé et restructuration de texte'),
-    ('Relecteur bienveillant',
-     'Relis ce texte, corrige l''orthographe et la grammaire, puis propose trois améliorations de style : [texte]',
-     'Analyse, correction, résumé et restructuration de texte'),
-    ('Explique ce code',
-     'Explique ligne par ligne ce code à un débutant, puis signale les erreurs possibles : [colle ton code]',
-     'Code et programmation / Dev Web'),
-    ('Chasseur de bugs',
-     'Voici un message d''erreur et le code concerné. Explique la cause et propose une correction simple : [erreur] [code]',
-     'Code et programmation / Dev Web'),
-    ('Fiche produit vendeuse',
-     'Rédige une fiche produit convaincante pour [produit], avec un titre accrocheur, 3 bénéfices clés et un appel à l''action.',
-     'Tout pour le e-commerce et le marketing'),
-    ('Campagne e-mail promo',
-     'Écris un e-mail promotionnel pour [offre], avec un objet qui donne envie de l''ouvrir et un ton [ton souhaité].',
-     'Tout pour le e-commerce et le marketing');
+-- 10. Réglages internes : une petite table "clé / valeur". Elle sert pour l'instant à
+-- retenir que les prompts de départ ont déjà été ajoutés, pour qu'un prompt de départ
+-- supprimé ne revienne pas (voir semer_prompts_de_depart dans app.py, et la liste de ces
+-- prompts dans prompts_depart.sql).
+CREATE TABLE IF NOT EXISTS parametres (
+    cle    TEXT PRIMARY KEY,
+    valeur TEXT NOT NULL
+);
 
 -- 11. Messagerie (voir messagerie.py).
 -- Une conversation est soit "prive" (exactement deux membres), soit "groupe" (titre

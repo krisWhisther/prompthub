@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <script>
+        // Avant même l'affichage : reprend le thème choisi (même clé que CLE_THEME dans
+        // script.js) pour éviter un flash de la mauvaise couleur.
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem("prompthub-theme") === "light" ? "light" : "dark";
+        } catch (erreur) {
+            document.documentElement.dataset.theme = "dark";
+        }
+        document.documentElement.classList.add("js");
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Ton profil PromptHub : informations, prompts, favoris et vidéos.">
+    <title>Mon profil — PromptHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='entete.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='effets.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='espace.css') }}">
+    <script src="{{ url_for('static', filename='pastille-messagerie.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='entete.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='effets.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='espace.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='profil-perso.js') }}" defer></script>
+</head>
+<body class="page-espace page-profil" data-onglet="{{ onglet_initial }}">
+
+    {% include "_entete.html" %}
+
+    <main class="espace-conteneur">
+
+        <!-- Couverture, rond du profil, nom et onglets (remplis par profil-perso.js). -->
+        <section class="carte-espace profil-entete" aria-label="Mon profil">
+            <div class="profil-couverture" id="profil-couverture" data-couverture="0">
+                <button id="bouton-couverture" class="profil-couverture-bouton" type="button">🎨 Changer l'ambiance</button>
+            </div>
+
+            <div class="profil-identite">
+                <div class="avatar-rond avatar-profil" data-avatar aria-hidden="true"></div>
+
+                <div class="profil-qui">
+                    <div class="profil-nom-ligne">
+                        <h1 id="profil-pseudo">{{ pseudo }}</h1>
+                        {% if est_admin %}<span class="badge badge-admin">Admin</span>{% endif %}
+                    </div>
+                    <p id="profil-chiffres" class="profil-chiffres">&nbsp;</p>
+                    <p id="profil-sous-titre" class="profil-sous-titre"></p>
+                </div>
+
+                <div class="profil-actions">
+                    <button id="bouton-modifier" class="bouton bouton-principal" type="button">✎ Modifier</button>
+                    <a class="bouton bouton-discret" href="/bibliotheque">Publier un prompt</a>
+                </div>
+            </div>
+
+            <nav class="profil-onglets" aria-label="Sections du profil">
+                <a class="profil-onglet" href="/mon-profil" data-onglet="tout">Tout</a>
+                <a class="profil-onglet" href="/mon-profil/a-propos" data-onglet="a-propos">À propos</a>
+                <a class="profil-onglet" href="/mon-profil/prompts" data-onglet="prompts">Prompts</a>
+                <a class="profil-onglet" href="/mon-profil/favoris" data-onglet="favoris">Favoris</a>
+                <a class="profil-onglet" href="/mon-profil/videos" data-onglet="videos">Vidéos</a>
+                <a class="profil-onglet" href="/mon-profil/amis" data-onglet="amis">Ami(e)s</a>
+            </nav>
+        </section>
+
+        <p id="profil-message" class="message" role="status"></p>
+
+        <!-- Le contenu de l'onglet choisi. -->
+        <div id="profil-contenu" class="profil-panneau" aria-live="polite">
+            <p class="etat-vide">Chargement de ton profil…</p>
+        </div>
+
+    </main>
+
+</body>
+</html>

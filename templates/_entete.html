@@ -1,0 +1,121 @@
+{# ============================================================
+   Bande de navigation commune à toutes les pages du compte.
+   Chaque page l'insère avec : {% include "_entete.html" %}
+   - à gauche : le profil (rond) et le logo ;
+   - au centre : Accueil, Bibliothèque, Comment ça marche ;
+   - à droite : messagerie, notifications et le menu (3 icônes rondes) ;
+   - le menu ouvre un panneau vertical caché, qui glisse depuis le bord droit de l'écran.
+   Les lignes du panneau viennent de MENU_LATERAL dans espace.py (variable menu_lateral).
+   Le comportement est dans entete.js, l'apparence dans entete.css.
+   ============================================================ #}
+{% from "_icones.html" import icone %}
+<header class="entete" id="entete">
+    <div class="entete-gauche">
+        <!-- Visible une fois connecté : mène au profil. L'initiale et la couleur sont posées par entete.js. -->
+        <a id="lien-profil-entete" class="avatar-rond avatar-entete" data-avatar href="/mon-profil" aria-label="Mon profil" title="Mon profil" data-connecte hidden></a>
+
+        <a class="logo" href="/" aria-label="PromptHub, accueil">
+            <span class="logo-pastille" aria-hidden="true">✦</span>
+            <span class="logo-texte">PromptHub</span>
+        </a>
+    </div>
+
+    <!-- Navigation dans la bande : ordinateur et tablette (sur téléphone, tout est dans le menu). -->
+    <nav class="entete-nav" aria-label="Navigation principale">
+        <span class="entete-indicateur" aria-hidden="true"></span>
+        <a class="nav-lien" href="/">Accueil</a>
+        <a class="nav-lien" href="/bibliotheque" data-protege="true">Bibliothèque</a>
+        <a class="nav-lien" href="/#comment-ca-marche">
+            <span class="nav-texte-long">Comment ça marche</span>
+            <span class="nav-texte-court">Guide</span>
+        </a>
+    </nav>
+
+    <div class="entete-droite">
+        <a id="lien-connexion" class="bouton bouton-principal" href="/connexion" hidden>Se connecter</a>
+
+        <!-- Messagerie et notifications : réservées aux membres connectés. -->
+        <div id="bloc-compte-entete" class="icones-entete" hidden>
+            <a class="entete-icone" href="/messagerie" data-protege="true" aria-label="Messagerie" title="Messagerie">
+                {{ icone("message") }}
+                <span class="pastille-non-lus" data-pastille-messagerie hidden></span>
+            </a>
+            <a class="entete-icone" href="/notifications" aria-label="Notifications" title="Notifications">
+                {{ icone("cloche") }}
+                <span class="pastille-non-lus" data-pastille-notifications hidden></span>
+            </a>
+        </div>
+
+        <button id="bouton-menu" class="entete-icone" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="panneau-lateral" aria-label="Ouvrir le menu" title="Menu">
+            {{ icone("grille") }}
+        </button>
+    </div>
+</header>
+
+<!-- Panneau latéral : caché hors de l'écran, à droite, jusqu'au clic sur l'icône du menu. -->
+<div id="voile-panneau" class="voile-panneau" aria-hidden="true"></div>
+
+<aside id="panneau-lateral" class="panneau-lateral" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true">
+    <div class="panneau-entete">
+        <a id="panneau-profil" class="panneau-profil" href="/mon-profil" data-connecte hidden>
+            <span class="avatar-rond" data-avatar aria-hidden="true"></span>
+            <span class="panneau-profil-textes">
+                <span class="panneau-profil-nom">
+                    <span id="nom-utilisateur-affiche" class="nom-utilisateur-affiche"></span>
+                    <span id="badge-admin" class="badge badge-admin" hidden>Admin</span>
+                </span>
+                <span class="panneau-profil-lien">Voir mon profil</span>
+            </span>
+        </a>
+        <p class="panneau-titre" data-visiteur>Menu</p>
+        <button id="panneau-fermer" class="entete-icone" type="button" aria-label="Fermer le menu" title="Fermer">
+            {{ icone("fermer") }}
+        </button>
+    </div>
+
+    <nav class="panneau-corps" aria-label="Menu">
+        {% for groupe in menu_lateral %}
+        <section class="panneau-groupe{% if groupe.ouvert %} ouvert{% endif %}"{% if groupe.connecte %} data-connecte hidden{% endif %}>
+            <button class="panneau-ligne" type="button" aria-expanded="{{ 'true' if groupe.ouvert else 'false' }}" aria-controls="sous-{{ groupe.id }}">
+                <span class="panneau-icone">{{ icone(groupe.icone) }}</span>
+                <span class="panneau-libelle">{{ groupe.titre }}</span>
+                <span class="panneau-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="panneau-sous" id="sous-{{ groupe.id }}">
+                <ul class="panneau-liste">
+                    {% for lien in groupe.liens %}
+                    <li{% if lien.connecte %} data-connecte hidden{% endif %}>
+                        <a class="panneau-lien" href="{{ lien.url }}"{% if lien.protege %} data-protege="true"{% endif %}>
+                            <span class="panneau-lien-icone">{{ icone(lien.icone) }}</span>
+                            <span class="panneau-lien-texte">{{ lien.titre }}</span>
+                            {% if lien.bientot %}<span class="puce-bientot">Bientôt</span>{% endif %}
+                        </a>
+                    </li>
+                    {% endfor %}
+                    {% if groupe.id == "reglages" %}
+                    <!-- Bascule clair / sombre : les scripts de chaque page s'y accrochent par l'id. -->
+                    <li>
+                        <div class="panneau-lien panneau-bascule">
+                            <span class="panneau-lien-icone">{{ icone("lune") }}</span>
+                            <span class="panneau-lien-texte">Thème clair / sombre</span>
+                            <button id="bouton-theme" class="bascule-theme" type="button">Mode clair</button>
+                        </div>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </section>
+        {% endfor %}
+    </nav>
+
+    <div class="panneau-pied">
+        <button id="bouton-deconnexion" class="panneau-lien panneau-deconnexion" type="button" title="Se déconnecter" data-connecte hidden>
+            <span class="panneau-lien-icone">{{ icone("deconnexion") }}</span>
+            <span class="panneau-lien-texte">Déconnexion</span>
+        </button>
+        <a class="panneau-lien" href="/connexion" data-visiteur>
+            <span class="panneau-lien-icone">{{ icone("connexion") }}</span>
+            <span class="panneau-lien-texte">Se connecter</span>
+        </a>
+    </div>
+</aside>

@@ -859,9 +859,14 @@ def image_du_message(message_id):
 
 
 @messagerie.get("/api/messagerie/non-lus")
-@connexion_requise
 def total_non_lus():
-    """Le nombre total de messages non lus : sert à la pastille du menu."""
+    """Le nombre total de messages non lus : sert à la pastille du menu.
+
+    Pas de @connexion_requise ici : la pastille est aussi demandée par l'accueil, que les
+    visiteurs voient. Un visiteur a 0 message, et répondre 401 remplirait sa console de
+    navigateur d'erreurs rouges pour rien."""
+    if "utilisateur_id" not in session:
+        return jsonify({"total": 0})
     total = get_db().execute(
         "SELECT COUNT(*) AS nombre FROM accuses_messages WHERE utilisateur_id = ? AND lu_le IS NULL",
         (session["utilisateur_id"],),

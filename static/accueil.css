@@ -1,0 +1,626 @@
+/* ============================================================
+   PromptHub - accueil.css
+   La page d'accueil : fond spatial, en-tête 3D (accueil-scene.js), tuiles en verre.
+   Les couleurs de base viennent de style.css ; le thème clair / sombre s'applique seul.
+   1. Fond spatial           2. En-tête : slogan       3. En-tête : scène 3D
+   4. Tuiles en verre        5. Bibliothèque et sections    6. Petits écrans
+   ============================================================ */
+
+/* ---------- 1. Fond spatial ---------- */
+.page-accueil {
+    background:
+        radial-gradient(1100px 700px at 78% 6%, rgba(86, 70, 235, 0.30), transparent 62%),
+        radial-gradient(900px 620px at 4% 34%, rgba(150, 50, 220, 0.16), transparent 60%),
+        radial-gradient(1000px 700px at 96% 78%, rgba(25, 125, 230, 0.16), transparent 62%),
+        linear-gradient(180deg, #050611 0%, #070818 55%, #04050e 100%);
+    background-attachment: fixed;
+}
+
+:root[data-theme="light"] .page-accueil {
+    background:
+        radial-gradient(1100px 700px at 78% 6%, rgba(120, 100, 255, 0.20), transparent 62%),
+        radial-gradient(900px 620px at 4% 34%, rgba(200, 120, 255, 0.12), transparent 60%),
+        radial-gradient(1000px 700px at 96% 78%, rgba(60, 170, 255, 0.14), transparent 62%),
+        linear-gradient(180deg, #f6f5ff 0%, #eceffb 100%);
+    background-attachment: fixed;
+}
+
+.fond-spatial {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* Trois grands nuages de lumière qui dérivent lentement. */
+.fond-nebuleuse {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.fond-nebuleuse i {
+    position: absolute;
+    border-radius: 50%;
+    will-change: transform;
+}
+
+.fond-nebuleuse i:nth-child(1) {
+    top: -18%;
+    right: -12%;
+    width: 70vmax;
+    height: 70vmax;
+    background: radial-gradient(closest-side, rgba(110, 80, 255, 0.26), transparent);
+}
+
+.fond-nebuleuse i:nth-child(2) {
+    bottom: -25%;
+    left: -18%;
+    width: 75vmax;
+    height: 75vmax;
+    background: radial-gradient(closest-side, rgba(170, 60, 230, 0.16), transparent);
+}
+
+.fond-nebuleuse i:nth-child(3) {
+    top: 38%;
+    left: 30%;
+    width: 55vmax;
+    height: 55vmax;
+    background: radial-gradient(closest-side, rgba(30, 140, 235, 0.12), transparent);
+}
+
+:root[data-theme="light"] .fond-nebuleuse i:nth-child(1) {
+    background: radial-gradient(closest-side, rgba(120, 100, 255, 0.18), transparent);
+}
+
+:root[data-theme="light"] .fond-nebuleuse i:nth-child(2) {
+    background: radial-gradient(closest-side, rgba(200, 110, 255, 0.12), transparent);
+}
+
+:root[data-theme="light"] .fond-nebuleuse i:nth-child(3) {
+    background: radial-gradient(closest-side, rgba(60, 170, 255, 0.12), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .fond-nebuleuse i:nth-child(1) {
+        animation: nebuleuse-a 46s ease-in-out infinite alternate;
+    }
+
+    .fond-nebuleuse i:nth-child(2) {
+        animation: nebuleuse-b 58s ease-in-out infinite alternate;
+    }
+
+    .fond-nebuleuse i:nth-child(3) {
+        animation: nebuleuse-c 52s ease-in-out infinite alternate;
+    }
+}
+
+@keyframes nebuleuse-a {
+    to {
+        transform: translate(-9vmax, 7vmax) scale(1.15);
+    }
+}
+
+@keyframes nebuleuse-b {
+    to {
+        transform: translate(10vmax, -8vmax) scale(1.1);
+    }
+}
+
+@keyframes nebuleuse-c {
+    to {
+        transform: translate(-7vmax, -6vmax) scale(1.25);
+    }
+}
+
+/* ---------- 2. En-tête : le slogan ---------- */
+.hero-scene {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: clamp(560px, 46vw, 680px);
+    padding-top: calc(var(--hauteur-entete) + 1.75rem);
+    padding-bottom: 1rem;
+    overflow-x: clip;
+}
+
+.hero-contenu {
+    position: relative;
+    z-index: 2;
+    width: min(1120px, 100% - 2rem);
+    margin-inline: auto;
+}
+
+.hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 1.4rem;
+    padding: 0.45rem 1.05rem;
+    border: 1px solid color-mix(in srgb, var(--accent-clair) 42%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 46%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--texte);
+}
+
+.hero-badge span {
+    color: var(--accent-clair);
+}
+
+.hero-slogan {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 0;
+    font-size: clamp(2.8rem, 6.4vw, 5.2rem);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+}
+
+.hero-slogan .mot {
+    display: block;
+    padding-bottom: 0.06em;
+}
+
+.hero-slogan .mot-1 {
+    color: var(--texte);
+}
+
+.hero-slogan .mot-2,
+.hero-slogan .mot-3 {
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.hero-slogan .mot-2 {
+    background-image: linear-gradient(95deg, #d27bff 0%, #8e6bff 100%);
+    filter: drop-shadow(0 0 22px rgba(168, 100, 255, 0.35));
+}
+
+.hero-slogan .mot-3 {
+    background-image: linear-gradient(95deg, #5fd6ff 0%, #4f8dff 100%);
+    filter: drop-shadow(0 0 22px rgba(70, 170, 255, 0.35));
+}
+
+:root[data-theme="light"] .hero-slogan .mot-2 {
+    background-image: linear-gradient(95deg, #a02fd8 0%, #5a38f0 100%);
+    filter: none;
+}
+
+:root[data-theme="light"] .hero-slogan .mot-3 {
+    background-image: linear-gradient(95deg, #0e7490 0%, #2563eb 100%);
+    filter: none;
+}
+
+/* ---------- 3. En-tête : la scène 3D ---------- */
+/* Le contenu de la page passe devant la scène : les tuiles en verre la laissent
+   apparaître en transparence (floutée), sans gêner la lecture du texte. */
+.page-accueil .conteneur {
+    position: relative;
+    z-index: 2;
+}
+
+.hero-stage {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    width: min(68%, 1000px);
+    perspective: 1200px;
+    perspective-origin: 50% 38%;
+}
+
+.sc-particules {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.sc-pivot {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+}
+
+.sc-groupe {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+    transform: rotateX(-9deg);
+}
+
+/* Tout ce qui est dans la scène est centré sur son point d'ancrage (left/top = 0, 0),
+   puis placé et dimensionné par accueil-scene.js. */
+.sc-groupe > *,
+.sc-noyau > *,
+.sc-fil > *,
+.sc-plateforme > * {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+.sc-noyau,
+.sc-plateforme,
+.sc-fil {
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+}
+
+.sc-halo {
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(closest-side,
+        rgba(110, 120, 255, 0.55) 0%,
+        rgba(90, 80, 240, 0.28) 38%,
+        rgba(60, 130, 240, 0.10) 62%,
+        transparent 100%);
+}
+
+:root[data-theme="light"] .sc-halo {
+    background: radial-gradient(closest-side,
+        rgba(110, 100, 255, 0.40) 0%,
+        rgba(120, 100, 255, 0.18) 40%,
+        transparent 100%);
+}
+
+.sc-faisceau {
+    pointer-events: none;
+    /* Cône de lumière aux bords doux : large à la base, il s'efface en montant vers le noyau. */
+    background:
+        linear-gradient(to right, transparent 34%, rgba(200, 240, 255, 0.34) 50%, transparent 66%),
+        radial-gradient(ellipse 50% 100% at 50% 100%,
+            rgba(100, 200, 255, 0.55) 0%,
+            rgba(110, 120, 255, 0.2) 55%,
+            transparent 100%);
+    -webkit-mask: linear-gradient(to top, #000 25%, transparent 100%);
+    mask: linear-gradient(to top, #000 25%, transparent 100%);
+}
+
+/* Plateforme lumineuse sous le noyau */
+.sc-sol {
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.sc-sol-lueur {
+    background: radial-gradient(closest-side, rgba(70, 150, 255, 0.55), rgba(110, 80, 255, 0.22) 55%, transparent 100%);
+}
+
+.sc-sol-disque {
+    background: radial-gradient(closest-side, rgba(220, 245, 255, 0.95), rgba(90, 200, 255, 0.55) 45%, rgba(110, 90, 255, 0.25) 80%, transparent 100%);
+}
+
+.sc-sol-anneau {
+    background:
+        radial-gradient(closest-side, transparent calc(100% - 2px), var(--c) calc(100% - 1px), transparent 100%),
+        radial-gradient(closest-side, transparent 90%, color-mix(in srgb, var(--c) 40%, transparent) 97%, transparent 100%);
+}
+
+.sc-sol-graduation {
+    background: repeating-conic-gradient(from 0deg, var(--c) 0 1.1deg, transparent 1.1deg 6deg);
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px), #000 100%, transparent 100%);
+    mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px), #000 100%, transparent 100%);
+}
+
+/* Le noyau : boule, énergie, fil de fer, pulsations */
+.sc-boule,
+.sc-energie,
+.sc-pulsation,
+.sc-meridien,
+.sc-parallele {
+    border-radius: 50%;
+}
+
+.sc-boule {
+    background: radial-gradient(circle at 34% 30%,
+        #ffffff 0%, #a8e9ff 8%, #52a8ff 26%, #4a3ce8 52%, #1d1070 78%, #0b0540 100%);
+    box-shadow: inset 0 0 38px rgba(130, 210, 255, 0.55), inset -14px -18px 40px rgba(20, 5, 90, 0.55);
+}
+
+.sc-energie {
+    background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(150, 225, 255, 0.55) 35%, transparent 100%);
+    pointer-events: none;
+}
+
+.sc-meridien,
+.sc-parallele {
+    border: 1px solid rgba(150, 230, 255, 0.5);
+}
+
+.sc-pulsation {
+    pointer-events: none;
+    border: 2px solid rgba(160, 225, 255, 0.8);
+}
+
+/* Orbites : un anneau fin, avec une traînée lumineuse derrière l'orbe */
+.sc-trace {
+    border-radius: 50%;
+    pointer-events: none;
+    background:
+        conic-gradient(from 0deg, transparent 0 48%, var(--c) 100%),
+        linear-gradient(color-mix(in srgb, var(--c) 24%, transparent), color-mix(in srgb, var(--c) 24%, transparent));
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.4px), #000 calc(100% - 0.6px), transparent 100%);
+    mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.4px), #000 calc(100% - 0.6px), transparent 100%);
+}
+
+.sc-orb {
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%, #ffffff 0%, var(--c) 42%, color-mix(in srgb, var(--c) 35%, #05021a) 100%);
+}
+
+.sc-orb-lueur {
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 70%, transparent), transparent);
+}
+
+/* Cartes en verre qui tournent autour du noyau */
+.sc-carte {
+    display: flex;
+    align-items: center;
+    padding: 0 0.95em 0 0.85em;
+    gap: 0.7em;
+    border: 1px solid rgba(165, 195, 255, 0.42);
+    border-radius: 0.95em;
+    background: linear-gradient(135deg, rgba(125, 155, 255, 0.24), rgba(70, 50, 170, 0.20));
+    backdrop-filter: blur(9px) saturate(1.4);
+    -webkit-backdrop-filter: blur(9px) saturate(1.4);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 24px rgba(120, 160, 255, 0.14);
+    color: #ffffff;
+    line-height: 1.2;
+    white-space: nowrap;
+    will-change: transform, opacity;
+}
+
+.sc-carte svg {
+    flex: none;
+    width: 2.05em;
+    height: 2.05em;
+    fill: none;
+    stroke: url(#degrade-icone);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.sc-carte b {
+    display: block;
+    font-size: 1em;
+    font-weight: 800;
+}
+
+.sc-carte span {
+    display: block;
+    font-size: 0.86em;
+    font-weight: 600;
+    color: rgba(225, 235, 255, 0.82);
+}
+
+:root[data-theme="light"] .sc-carte {
+    border-color: rgba(90, 56, 240, 0.30);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(225, 228, 255, 0.55));
+    box-shadow: inset 0 1px 0 #ffffff, 0 6px 22px rgba(90, 56, 240, 0.14);
+    color: var(--texte);
+}
+
+:root[data-theme="light"] .sc-carte span {
+    color: var(--texte-doux);
+}
+
+/* ---------- 4. Tuiles en verre ---------- */
+.page-accueil .conteneur {
+    padding-top: 1.25rem;
+}
+
+.verre {
+    position: relative;
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--surface) 46%, transparent),
+        color-mix(in srgb, var(--surface-2) 30%, transparent));
+    backdrop-filter: blur(16px) saturate(1.35);
+    -webkit-backdrop-filter: blur(16px) saturate(1.35);
+    border: 1px solid color-mix(in srgb, var(--accent-clair) 24%, var(--bordure));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 40px rgba(0, 0, 0, 0.18);
+}
+
+/* Reflet de lumière qui traverse les tuiles en verre de temps en temps. */
+.verre::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.07) 50%, transparent 60%);
+    background-size: 300% 100%;
+    background-position: 140% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .verre::before {
+        animation: reflet-verre 11s ease-in-out infinite;
+    }
+
+    .verre:nth-of-type(2)::before {
+        animation-delay: -4s;
+    }
+}
+
+@keyframes reflet-verre {
+    0%,
+    60% {
+        background-position: 140% 0;
+    }
+
+    100% {
+        background-position: -140% 0;
+    }
+}
+
+.tuile-hero {
+    margin-top: 0;
+    padding: 2.2rem 2.4rem;
+    gap: 0.9rem;
+}
+
+.tuile-hero h2 {
+    font-size: clamp(1.9rem, 4.2vw, 3rem);
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+}
+
+.tuile-hero p {
+    max-width: 46rem;
+    font-size: 1.05rem;
+}
+
+.tuile-idee {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-top: 1rem;
+    padding: 1.5rem 2rem;
+}
+
+.idee-texte {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.tuile-idee .texte-idee {
+    min-height: 0;
+}
+
+.tuile-idee .lien-idee {
+    align-self: flex-start;
+    color: var(--accent-clair);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.tuile-idee .lien-idee:hover,
+.tuile-idee .lien-idee:focus-visible {
+    text-decoration: underline;
+}
+
+.tuile-idee .bouton {
+    flex: none;
+}
+
+/* ---------- 5. Bibliothèque et sections ---------- */
+.page-accueil .bibliotheque {
+    margin-top: 2.75rem;
+}
+
+.biblio-titre-bloc {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.biblio-total {
+    font-size: 0.6em;
+    font-weight: 700;
+    color: var(--accent-clair);
+    letter-spacing: -0.01em;
+}
+
+.page-accueil .carte {
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--surface) 52%, transparent),
+        color-mix(in srgb, var(--surface-2) 34%, transparent));
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    border-color: color-mix(in srgb, var(--accent-clair) 22%, var(--bordure));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Les cartes arrivent une à une (elles sont créées par script.js après le chargement). */
+    .page-accueil .carte {
+        animation: apparition 0.8s cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+    }
+
+    .page-accueil .carte:nth-child(2) { animation-delay: 80ms; }
+    .page-accueil .carte:nth-child(3) { animation-delay: 160ms; }
+    .page-accueil .carte:nth-child(4) { animation-delay: 240ms; }
+    .page-accueil .carte:nth-child(5) { animation-delay: 320ms; }
+    .page-accueil .carte:nth-child(6) { animation-delay: 400ms; }
+    .page-accueil .carte:nth-child(7) { animation-delay: 480ms; }
+    .page-accueil .carte:nth-child(8) { animation-delay: 560ms; }
+    .page-accueil .carte:nth-child(9) { animation-delay: 640ms; }
+}
+
+.page-accueil .etape {
+    background: color-mix(in srgb, var(--surface-2) 38%, transparent);
+    border-color: color-mix(in srgb, var(--accent-clair) 18%, var(--bordure));
+}
+
+.page-accueil .section-info .bouton {
+    margin-top: 1.25rem;
+}
+
+/* ---------- 6. Petits écrans ---------- */
+/* Tablette et téléphone : le slogan passe au-dessus de la scène, qui prend toute la largeur. */
+@media (max-width: 900px) {
+    .hero-scene {
+        flex-direction: column;
+        align-items: stretch;
+        min-height: 0;
+        padding-bottom: 0;
+    }
+
+    .hero-contenu {
+        text-align: center;
+    }
+
+    .hero-slogan {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0 0.3em;
+        font-size: clamp(2rem, 8.4vw, 3.6rem);
+    }
+
+    .hero-stage {
+        position: relative;
+        right: auto;
+        width: 100%;
+        height: clamp(380px, 78vw, 520px);
+        margin-top: 0.5rem;
+    }
+}
+
+@media (max-width: 719px) {
+    .tuile-idee {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .tuile-hero {
+        padding: 1.5rem;
+    }
+
+    .page-accueil .section-info {
+        padding: 1.4rem;
+    }
+}

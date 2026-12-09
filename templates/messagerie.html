@@ -16,26 +16,15 @@
     <title>Messagerie — PromptHub</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='messagerie.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='entete.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='effets.css') }}">
     <script src="{{ url_for('static', filename='messagerie.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='entete.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='effets.js') }}" defer></script>
 </head>
 <body class="page-messagerie">
 
-    <header class="entete entete-compacte" id="entete">
-        <a class="logo" href="/" aria-label="PromptHub, accueil">
-            <span class="logo-pastille" aria-hidden="true">✦</span>
-            PromptHub
-        </a>
-
-        <div class="entete-droite">
-            <a class="bouton bouton-discret" href="/bibliotheque">Bibliothèque</a>
-            <button id="bouton-theme" class="bouton bouton-discret" type="button">Mode clair</button>
-            <div class="bloc-compte-entete">
-                <span id="nom-utilisateur-affiche" class="nom-utilisateur-affiche"></span>
-                <span id="badge-admin" class="badge badge-admin" hidden>Admin</span>
-                <button id="bouton-deconnexion" class="bouton bouton-discret" type="button">Se déconnecter</button>
-            </div>
-        </div>
-    </header>
+    {% include "_entete.html" %} 
 
     <main class="msg-page">
         <div class="msg-app" id="msg-app">

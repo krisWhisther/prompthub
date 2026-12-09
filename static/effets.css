@@ -1,0 +1,117 @@
+/* ============================================================
+   PromptHub - effets.css
+   Effets partagés (voir effets.js) : apparition progressive, halo magnétique,
+   reflet animé sur les boutons principaux. Désactivés si l'utilisateur
+   demande moins d'animations.
+   ============================================================ */
+
+/* ---------- Apparition progressive (à chaque passage) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+    /* La classe "js" est posée sur <html> par le petit script de l'en-tête de page :
+       sans JavaScript, rien n'est masqué. */
+
+    /* Pas encore vu : caché, légèrement plus bas. */
+    .js [data-apparition]:not(.visible):not(.sortie) {
+        opacity: 0;
+        translate: 0 36px;
+        scale: 0.97;
+    }
+
+    /* Vu en descendant : l'élément monte et apparaît. */
+    .js [data-apparition].visible {
+        animation: apparition 0.9s cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+        animation-delay: var(--delai, 0ms);
+    }
+
+    /* Repassé sous le bas de l'écran en remontant : il redescend et s'efface. */
+    .js [data-apparition].sortie {
+        animation: sortie 0.45s ease-in forwards;
+    }
+}
+
+@keyframes apparition {
+    from {
+        opacity: 0;
+        translate: 0 36px;
+        scale: 0.97;
+    }
+}
+
+@keyframes sortie {
+    to {
+        opacity: 0;
+        translate: 0 36px;
+        scale: 0.97;
+    }
+}
+
+/* ---------- Halo magnétique ---------- */
+.halo-curseur {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 90;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at var(--hx, 50%) var(--hy, 50%),
+        color-mix(in srgb, var(--accent-clair) 42%, transparent) 0,
+        color-mix(in srgb, var(--cyan) 14%, transparent) 55%,
+        transparent 100%);
+        filter: blur(9px);
+        mix-blend-mode: screen;
+    transition: opacity 0.25s ease, width 0.2s ease, height 0.2s ease;
+    will-change: transform;
+}
+
+:root[data-theme="light"] .halo-curseur {
+    mix-blend-mode: normal;
+    background: radial-gradient(circle at var(--hx, 50%) var(--hy, 50%),
+        color-mix(in srgb, var(--accent) 26%, transparent) 0,
+        color-mix(in srgb, var(--cyan) 8%, transparent) 55%,
+        transparent 100%);
+}
+
+.halo-curseur.visible {
+    opacity: 1;
+}
+
+/* "translate" s'ajoute au "transform" déjà présent sur les boutons (survol, etc.). */
+.magnetique {
+    translate: var(--magx, 0px) var(--magy, 0px);
+    transition: translate 0.18s ease-out;
+}
+
+/* ---------- Reflet qui traverse les boutons principaux ---------- */
+@media (prefers-reduced-motion: no-preference) {
+    .bouton-principal {
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+    }
+
+    .bouton-principal::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.34) 50%, transparent 65%);
+        transform: translateX(-130%);
+        animation: reflet-bouton 5s ease-in-out infinite;
+    }
+
+    .page-messagerie .bouton-principal::before {
+        display: none;
+    }
+}
+
+@keyframes reflet-bouton {
+    0%,
+    55% {
+        transform: translateX(-130%);
+    }
+
+    100% {
+        transform: translateX(130%);
+    }
+}

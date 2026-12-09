@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <script>
+        // Avant même l'affichage : reprend le thème choisi (même clé que CLE_THEME dans
+        // script.js) pour éviter un flash de la mauvaise couleur.
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem("prompthub-theme") === "light" ? "light" : "dark";
+        } catch (erreur) {
+            document.documentElement.dataset.theme = "dark";
+        }
+        document.documentElement.classList.add("js");
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tape quelques mots-clés : PromptHub te propose trois prompts précis, prêts à copier ou à publier dans la bibliothèque.">
+    <title>Générateur de prompts — PromptHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='entete.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='effets.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='espace.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='generateur.css') }}">
+    <script src="{{ url_for('static', filename='pastille-messagerie.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='entete.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='effets.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='espace.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='generateur.js') }}" defer></script>
+</head>
+<body class="page-espace page-generateur">
+
+    {% include "_entete.html" %}
+
+    <main class="espace-conteneur">
+
+        <header class="gen-intro">
+            <h1>Générateur de prompts</h1>
+            <p class="texte-doux">
+                Tape quelques mots-clés : PromptHub comprend ce que tu veux faire et t'écrit trois prompts prêts à
+                l'emploi. Aucune IA externe n'est utilisée : c'est instantané et gratuit.
+            </p>
+        </header>
+
+        <div class="gen-grille">
+
+            <!-- ---------- Colonne de gauche : la saisie ---------- -->
+            <section class="carte-espace gen-saisie" aria-labelledby="gen-titre-saisie">
+                <h2 id="gen-titre-saisie">Tes mots-clés</h2>
+
+                <form id="gen-formulaire" novalidate>
+                    <label class="sr-seulement" for="gen-mots">Mots-clés</label>
+                    <textarea id="gen-mots" maxlength="300" rows="3" autocomplete="off"
+                        placeholder="Ex. : post instagram, poulet au citron, étudiants, drôle"></textarea>
+                    <div class="gen-ligne-info">
+                        <span class="petit texte-doux">Sépare les idées par des virgules.</span>
+                        <span class="petit texte-doux" id="gen-compteur-saisie">0 / 300</span>
+                    </div>
+
+                    <p class="gen-sous-titre">Essaie avec un exemple</p>
+                    <div class="gen-exemples">
+                        {% for exemple in exemples %}
+                        <button type="button" class="gen-exemple">{{ exemple }}</button>
+                        {% endfor %}
+                    </div>
+
+                    <div class="gen-idee-ligne">
+                        <button type="button" class="bouton bouton-discret" id="gen-idee">Une idée au hasard</button>
+                        <span class="petit texte-doux">Dans la catégorie choisie dans « Affiner », sinon au hasard.</span>
+                    </div>
+
+                    <details class="gen-affiner">
+                        <summary>Affiner (facultatif)</summary>
+                        <p class="petit texte-doux">
+                            « Automatique » laisse PromptHub deviner à partir de tes mots. Un choix ici l'emporte.
+                        </p>
+                        <div class="gen-affiner-grille">
+                            <div class="champ">
+                                <label for="gen-categorie-choix">Catégorie</label>
+                                <select id="gen-categorie-choix" data-cle="categorie">
+                                    <option value="">Automatique</option>
+                                    {% for categorie in categories %}
+                                    <option value="{{ categorie }}">{{ categorie }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="champ">
+                                <label for="gen-ton">Ton</label>
+                                <select id="gen-ton" data-cle="ton">
+                                    <option value="">Automatique</option>
+                                    {% for ton in tons %}
+                                    <option value="{{ ton }}">{{ ton[:1]|upper }}{{ ton[1:] }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="champ">
+                                <label for="gen-public">Public</label>
+                                <select id="gen-public" data-cle="public">
+                                    <option value="">Automatique</option>
+                                    {% for public in publics %}
+                                    <option value="{{ public }}">{{ public[:1]|upper }}{{ public[1:] }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="champ">
+                                <label for="gen-format">Format de la réponse</label>
+                                <select id="gen-format" data-cle="format">
+                                    <option value="">Automatique</option>
+                                    {% for format in formats %}
+                                    <option value="{{ format }}">{{ format[:1]|upper }}{{ format[1:] }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="champ">
+                                <label for="gen-longueur">Longueur</label>
+                                <select id="gen-longueur" data-cle="longueur">
+                                    <option value="">Automatique</option>
+                                    {% for cle, libelle in longueurs %}
+                                    <option value="{{ cle }}">{{ libelle }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="ligne-envoi gen-envoi">
+                        <button type="submit" class="bouton bouton-principal" id="gen-generer">Générer</button>
+                        <button type="button" class="bouton bouton-discret" id="gen-autre" disabled>Autre formulation</button>
+                    </div>
+                    <p class="message" id="gen-message" role="status"></p>
+                </form>
+
+                <div class="gen-bloc" id="gen-compris" hidden>
+                    <h3 class="gen-sous-titre">Ce que j'ai compris</h3>
+                    <ul class="gen-puces" id="gen-puces"></ul>
+                </div>
+
+                <div class="gen-bloc" id="gen-conseils" hidden>
+                    <h3 class="gen-sous-titre">Pour affiner</h3>
+                    <ul class="gen-liste-conseils" id="gen-liste-conseils"></ul>
+                </div>
+            </section>
+
+            <!-- ---------- Colonne de droite : le résultat ---------- -->
+            <section class="carte-espace gen-resultat" aria-labelledby="gen-titre-resultat">
+                <div class="carte-entete-ligne">
+                    <h2 id="gen-titre-resultat">Ton prompt</h2>
+                    <span class="badge" id="gen-badge-categorie" hidden></span>
+                </div>
+
+                <div class="etat-vide" id="gen-vide">
+                    <p>Écris quelques mots-clés, puis clique sur « Générer ».</p>
+                    <p class="petit">Tu obtiendras trois versions : complète, courte et interactive.</p>
+                </div>
+
+                <div id="gen-contenu" hidden>
+                    <div class="gen-onglets" id="gen-onglets" role="tablist" aria-label="Versions du prompt"></div>
+
+                    <label class="sr-seulement" for="gen-texte">Texte du prompt (tu peux le modifier)</label>
+                    <textarea id="gen-texte" class="gen-texte" spellcheck="false" rows="10"></textarea>
+
+                    <div class="gen-barre">
+                        <span class="gen-compteur" id="gen-compteur" aria-live="polite"></span>
+                        <div class="gen-actions">
+                            <button type="button" class="bouton bouton-discret" id="gen-copier">Copier</button>
+                            <button type="button" class="bouton bouton-principal" id="gen-publier-ouvrir"
+                                aria-expanded="false" aria-controls="gen-publication">Publier dans la bibliothèque</button>
+                        </div>
+                    </div>
+
+                    <p class="gen-alerte" id="gen-a-remplir" hidden></p>
+
+                    <form class="gen-publication" id="gen-publication" hidden novalidate>
+                        <h3>Publier dans la bibliothèque</h3>
+
+                        <div id="gen-connexion-requise" hidden>
+                            <p>Connecte-toi pour publier ce prompt dans la bibliothèque.</p>
+                            <a class="bouton bouton-principal" href="/connexion">Se connecter</a>
+                        </div>
+
+                        <div id="gen-champs-publication">
+                            <div class="champ">
+                                <label for="gen-titre-pub">Titre (3 à 60 caractères)</label>
+                                <input id="gen-titre-pub" type="text" maxlength="60" autocomplete="off">
+                            </div>
+                            <div class="champ">
+                                <label for="gen-categorie-pub">Catégorie</label>
+                                <select id="gen-categorie-pub">
+                                    {% for categorie in categories %}
+                                    <option value="{{ categorie }}">{{ categorie }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="champ">
+                                <label for="gen-tags-pub">Mots-clés (séparés par des virgules, 8 au maximum)</label>
+                                <input id="gen-tags-pub" type="text" autocomplete="off">
+                            </div>
+                            <div class="ligne-envoi">
+                                <button type="submit" class="bouton bouton-principal" id="gen-publier">Publier</button>
+                                <button type="button" class="bouton bouton-discret" id="gen-publier-annuler">Annuler</button>
+                            </div>
+                        </div>
+                        <p class="message" id="gen-message-pub" role="status"></p>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+
+</body>
+</html>

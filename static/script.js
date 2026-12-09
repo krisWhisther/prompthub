@@ -4,7 +4,9 @@
    PromptHub - script.js
    1. Constantes   2. Éléments de la page   3. Thème clair/sombre
    4. Appels au serveur   5. Affichage   6. Actions
-   7. Navigation (bande flottante, menu, compte)   8. Démarrage
+   7. Liens protégés et compte               8. Démarrage
+   (la bande du haut -- menu, rangement au défilement, page active -- est
+   dans entete.js, partagé par toutes les pages)
    ============================================================ */
 
 // ---------- 1. Constantes ----------
@@ -12,10 +14,9 @@ const URL_PROMPTS_APERCU = "/api/prompts/apercu";
 const URL_STATS = "/api/stats";
 const URL_SESSION = "/api/session";
 const URL_DECONNEXION = "/api/deconnexion";
-const URL_IDEE_JAVA = "http://127.0.0.1:8081/api/idee";
+const URL_IDEE = "/api/idee";
 const CLE_THEME = "prompthub-theme";
 const CLE_REDIRECTION = "prompthub-apres-connexion";
-const SEUIL_SCROLL_ENTETE = 80;
 
 // ---------- 2. Éléments de la page ----------
 const boutonTheme = document.getElementById("bouton-theme");
@@ -23,16 +24,10 @@ const messageListe = document.getElementById("message-liste");
 const grille = document.getElementById("grille-prompts");
 const boutonIdee = document.getElementById("bouton-idee");
 const texteIdee = document.getElementById("texte-idee");
+const lienIdee = document.getElementById("lien-idee");
 const statTotal = document.getElementById("stat-total");
 const statTop = document.getElementById("stat-top");
 
-const barreNavigation = document.getElementById("entete");
-const boutonMenu = document.getElementById("bouton-menu");
-const menuNavigation = document.getElementById("menu-navigation");
-const lienBibliotheque = document.getElementById("lien-bibliotheque");
-const lienBibliothequeComplete = document.getElementById("lien-bibliotheque-complete");
-const lienMessagerie = document.getElementById("lien-messagerie");
-const lienMessagerieSection = document.getElementById("lien-messagerie-section");
 const lienConnexion = document.getElementById("lien-connexion");
 const blocCompteEntete = document.getElementById("bloc-compte-entete");
 const nomUtilisateurAffiche = document.getElementById("nom-utilisateur-affiche");
@@ -158,10 +153,21 @@ async function chargerApercu() {
     }
 }
 
+// "Plus de 10 prompts" : un nombre rond strictement inférieur au vrai total, pour que
+// la phrase reste vraie. Sous 10 prompts, on donne le nombre exact.
+function formaterTotalPrompts(total) {
+    if (total < 10) {
+        return total + (total > 1 ? " prompts" : " prompt");
+    }
+    const pas = total < 50 ? 5 : total < 200 ? 10 : total < 1000 ? 50 : 100;
+    const palier = Math.floor((total - 1) / pas) * pas;
+    return "Plus de " + palier + " prompts";
+}
+
 async function chargerStats() {
     try {
         const stats = await appelerApi(URL_STATS);
-        statTotal.textContent = stats.total_prompts;
+        statTotal.textContent = formaterTotalPrompts(stats.total_prompts);
 
         if (stats.par_categorie.length > 0) {
             const premiere = stats.par_categorie[0];
@@ -170,6 +176,7 @@ async function chargerStats() {
             statTop.textContent = "Aucun prompt pour l'instant";
         }
     } catch (erreur) {
+        statTotal.parentElement.hidden = true;
         statTop.textContent = "Statistiques indisponibles";
     }
 }
@@ -187,7 +194,7 @@ async function copierPrompt(texte, bouton) {
     }, 1500);
 }
 
-// ---------- 7. Navigation (bande flottante, menu, compte) ----------
+// ---------- 7. Liens protégés et compte ----------
 // Envoie vers la page de connexion, en retenant où revenir une fois connecté.
 function redirigerVersConnexion(destination) {
     try {
@@ -210,68 +217,12 @@ function protegerLien(lien, destination) {
     });
 }
 
-// La bande se range quand on défile vers le bas, et revient dès qu'on remonte
-// (ou qu'on est près du haut de la page).
-let dernierScrollY = window.scrollY;
-
-function gererScrollEntete() {
-    const y = window.scrollY;
-    if (y <= SEUIL_SCROLL_ENTETE) {
-        barreNavigation.classList.remove("entete-cachee");
-    } else if (y > dernierScrollY) {
-        barreNavigation.classList.add("entete-cachee");
-        fermerMenu();
-    } else {
-        barreNavigation.classList.remove("entete-cachee");
-    }
-    dernierScrollY = y;
-}
-
-window.addEventListener("scroll", gererScrollEntete, { passive: true });
-
-// Menu ☰ : une petite liste déroulante, ouverte/fermée au clic.
-function ouvrirMenu() {
-    menuNavigation.hidden = false;
-    boutonMenu.setAttribute("aria-expanded", "true");
-}
-
-function fermerMenu() {
-    menuNavigation.hidden = true;
-    boutonMenu.setAttribute("aria-expanded", "false");
-}
-
-boutonMenu.addEventListener("click", (evenement) => {
-    evenement.stopPropagation();
-    if (menuNavigation.hidden) {
-        ouvrirMenu();
-    } else {
-        fermerMenu();
-    }
+// La bibliothèque complète et la messagerie sont réservées aux connectés : tous les
+// liens marqués data-protege (la bande du haut, le bouton de l'aperçu, la section
+// Messagerie) sont détournés vers la connexion tant qu'on n'est pas connecté.
+document.querySelectorAll("[data-protege]").forEach((lien) => {
+    protegerLien(lien, new URL(lien.href).pathname);
 });
-
-document.addEventListener("click", (evenement) => {
-    if (!menuNavigation.hidden && !menuNavigation.contains(evenement.target)) {
-        fermerMenu();
-    }
-});
-
-document.addEventListener("keydown", (evenement) => {
-    if (evenement.key === "Escape") {
-        fermerMenu();
-    }
-});
-
-menuNavigation.querySelectorAll("a, button").forEach((element) => {
-    element.addEventListener("click", fermerMenu);
-});
-
-// La bibliothèque complète et la messagerie sont réservées aux connectés (voir
-// protegerLien plus haut) : le lien du menu et le bouton de l'aperçu y mènent tous
-// les deux.
-protegerLien(lienBibliotheque, "/bibliotheque");
-protegerLien(lienBibliothequeComplete, "/bibliotheque");
-protegerLien(lienMessagerie, "/messagerie");
-protegerLien(lienMessagerieSection, "/messagerie");
 
 // Compte : connexion, déconnexion ----------
 // Affiche l'état "connecté" ou "déconnecté" sur toute la page. Le rôle admin
@@ -310,21 +261,39 @@ boutonDeconnexion.addEventListener("click", async () => {
     }
 });
 
-// Idée de prompt, fournie par le petit serveur Java (facultatif)
+// Idée de prompt : on la demande à Flask (/api/idee), qui l'obtient auprès du petit
+// serveur Java (facultatif, voir IdeeServeur.java). Quand il est arrêté, Flask répond
+// 503 avec le message à afficher.
 boutonIdee.addEventListener("click", async () => {
     boutonIdee.disabled = true;
+    lienIdee.hidden = true;
     texteIdee.textContent = "Réflexion en cours...";
     try {
-        const reponse = await fetch(URL_IDEE_JAVA);
-        if (!reponse.ok) {
-            throw new Error("Erreur " + reponse.status);
+        const reponse = await fetch(URL_IDEE, { cache: "no-store" });
+        // Si la réponse n'est pas du JSON, on obtient null au lieu d'une erreur.
+        const donnees = await reponse.json().catch(() => null);
+        if (!reponse.ok || !donnees || typeof donnees.idee !== "string") {
+            texteIdee.textContent = (donnees && donnees.erreur) || "Erreur " + reponse.status;
+        } else {
+            texteIdee.textContent = donnees.idee;
+            // « En faire un prompt » ouvre le générateur avec les mots de l'idée.
+            const parametres = new URLSearchParams({ mots: donnees.mots_cles, categorie: donnees.categorie });
+            lienIdee.href = "/generateur?" + parametres.toString();
+            lienIdee.hidden = false;
         }
-        const donnees = await reponse.json();
-        texteIdee.textContent = donnees.idee;
     } catch (erreur) {
-        texteIdee.textContent = "Le serveur Java ne répond pas. Lance-le avec la commande du guide (c'est facultatif).";
+        texteIdee.textContent = "Le site ne répond pas. Réessaie dans un instant.";
     } finally {
         boutonIdee.disabled = false;
+    }
+});
+
+// Le générateur est réservé aux membres : sans compte, on passe par la connexion et on
+// revient au générateur, avec les mots de l'idée (voir redirigerVersConnexion).
+lienIdee.addEventListener("click", (evenement) => {
+    if (!connecte) {
+        evenement.preventDefault();
+        redirigerVersConnexion(lienIdee.getAttribute("href"));
     }
 });
 

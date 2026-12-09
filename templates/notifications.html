@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <script>
+        // Avant même l'affichage : reprend le thème choisi (même clé que CLE_THEME dans
+        // script.js) pour éviter un flash de la mauvaise couleur.
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem("prompthub-theme") === "light" ? "light" : "dark";
+        } catch (erreur) {
+            document.documentElement.dataset.theme = "dark";
+        }
+        document.documentElement.classList.add("js");
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tes notifications PromptHub : commentaires, notes et favoris sur tes prompts.">
+    <title>Notifications — PromptHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='entete.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='effets.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='espace.css') }}">
+    <script src="{{ url_for('static', filename='pastille-messagerie.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='entete.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='effets.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='espace.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='notifications.js') }}" defer></script>
+</head>
+<body class="page-espace page-notifications">
+
+    {% include "_entete.html" %}
+
+    <main class="espace-conteneur espace-etroit">
+
+        <div class="notif-entete">
+            <h1>Notifications</h1>
+            <div class="notif-outils">
+                <div class="bascule-vue" role="group" aria-label="Filtrer les notifications">
+                    <button id="filtre-toutes" type="button" aria-pressed="true">Toutes</button>
+                    <button id="filtre-non-lues" type="button" aria-pressed="false">Non lues</button>
+                </div>
+                <button id="bouton-tout-lire" class="bouton bouton-discret" type="button" disabled>Tout marquer comme lu</button>
+            </div>
+        </div>
+
+        <p id="notif-message" class="message" role="status"></p>
+
+        <div id="notif-contenu" aria-live="polite">
+            <p class="etat-vide">Chargement de tes notifications…</p>
+        </div>
+
+    </main>
+
+</body>
+</html>
