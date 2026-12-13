@@ -21,7 +21,12 @@
     const fond = document.querySelector(".fond-tech");
     const container = document.getElementById("container");
 
-    if (!page || !fond || !container) {
+    /* Page « Nouveau mot de passe » : pas de #container, juste une carte seule. */
+    const carteSeule = container
+        ? null
+        : document.querySelector(".scene > .modale-carte");
+
+    if (!page || !fond || (!container && !carteSeule)) {
         return;
     }
 
@@ -388,17 +393,29 @@
             return;
         }
 
-        const inscriptionActive = container.classList.contains("active");
+        let panneau;
+        let formulaire;
 
-        const formulaire = inscriptionActive
-            ? container.querySelector(".form-box.register form")
-            : container.querySelector(".form-box.login form");
+        if (carteSeule) {
 
-        if (!formulaire) {
-            return;
+            /* Page « Nouveau mot de passe » : la carte joue le rôle du panneau. */
+            panneau = carteSeule;
+            formulaire = carteSeule.querySelector("form");
+
+        } else {
+
+            const inscriptionActive = container.classList.contains("active");
+
+            formulaire = inscriptionActive
+                ? container.querySelector(".form-box.register form")
+                : container.querySelector(".form-box.login form");
+
+            if (!formulaire) {
+                return;
+            }
+
+            panneau = formulaire.closest(".form-box");
         }
-
-        const panneau = formulaire.closest(".form-box");
 
         if (!panneau) {
             return;
@@ -406,16 +423,21 @@
 
         panneau.classList.add("ph-form-visible");
 
-        if (
-            !panneau ||
-            getComputedStyle(panneau).visibility !== "visible"
-        ) {
+        if (getComputedStyle(panneau).visibility !== "visible") {
             return;
         }
 
-        const elements = Array.from(
-            formulaire.children
-        ).filter((element) => {
+        /* Dans la carte seule, le titre et le texte apparaissent avant le formulaire. */
+        const enfants = carteSeule
+            ? Array.from(carteSeule.children).flatMap((enfant) => {
+
+                return enfant === formulaire
+                    ? Array.from(formulaire.children)
+                    : [enfant];
+            })
+            : Array.from(formulaire.children);
+
+        const elements = enfants.filter((element) => {
 
             return (
                 element.getClientRects().length > 0 &&
