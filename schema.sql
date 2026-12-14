@@ -25,6 +25,9 @@ PRAGMA journal_mode = WAL;
 -- besoin de toucher la base à la main pour désigner un administrateur.
 -- derniere_vue : l'instant (UTC) où le membre a quitté la messagerie pour la dernière
 -- fois, affiché "vu à 14:03" dans les conversations (voir messagerie.py).
+-- suggerer_mdp : passe à 1 quand la personne s'est connectée avec un code de réinitialisation
+-- (voir connexion_par_code dans app.py) : on lui suggère alors de choisir un nouveau mot de
+-- passe, tant qu'elle ne l'a pas fait (voir changer_son_mot_de_passe).
 CREATE TABLE IF NOT EXISTS utilisateurs (
     id                  INTEGER PRIMARY KEY,
     nom_utilisateur     TEXT    NOT NULL UNIQUE,
@@ -37,18 +40,23 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     identifiant_externe TEXT,
     est_admin           INTEGER NOT NULL DEFAULT 0,
     derniere_vue        TEXT,
+    suggerer_mdp        INTEGER NOT NULL DEFAULT 0,
     cree_le             TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (fournisseur, identifiant_externe)
 );
 
 -- 2. Les demandes de réinitialisation de mot de passe ("mot de passe oublié").
--- jeton_hash : le hash du jeton envoyé par e-mail (voir generer_jeton_reset dans app.py).
+-- jeton_hash : le hash du jeton envoyé par e-mail (voir generer_reinitialisation dans app.py).
+-- code_hash : le hash du code à 6 chiffres envoyé dans le même e-mail (la deuxième façon de
+-- réinitialiser : le taper sur la page prévue). Vide pour une demande sans code, ou dont le
+-- code a été annulé après 5 essais faux.
 -- utilise : passe à 1 une fois le mot de passe changé, pour qu'un même lien ne
 -- puisse pas servir deux fois.
 CREATE TABLE IF NOT EXISTS reinitialisations_mot_de_passe (
     id             INTEGER PRIMARY KEY,
     utilisateur_id INTEGER NOT NULL REFERENCES utilisateurs(id),
     jeton_hash     TEXT    NOT NULL,
+    code_hash      TEXT,
     expire_le      TEXT    NOT NULL,
     utilise        INTEGER NOT NULL DEFAULT 0,
     cree_le        TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP

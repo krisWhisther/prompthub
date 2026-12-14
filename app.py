@@ -1,6 +1,7 @@
 """PromptHub : le serveur (Python + Flask + SQLite)."""
 
 import hashlib
+import hmac
 import json
 import re
 import secrets
@@ -24,6 +25,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from messagerie import installer_messagerie
 from espace import enregistrer_espace
 from generateur import enregistrer_generateur
+from admin import enregistrer_admin
 
 DOSSIER = Path(__file__).resolve().parent
 CHEMIN_BASE = DOSSIER / "prompthub.db"
@@ -74,6 +76,9 @@ LIMITE_CODE_VERIFICATION = (5, 30 * 60)  # 5 codes faux, puis le code est annul�
 LIMITE_INSCRIPTION_IP = (20, 60 * 60)  # 20 inscriptions par adresse IP, par heure
 LIMITE_OUBLI_EMAIL = (3, 60 * 60)  # 3 demandes « mot de passe oublié » par e-mail, par heure
 LIMITE_OUBLI_IP = (20, 60 * 60)  # 20 demandes par adresse IP, par heure
+LIMITE_CODE_REINIT = (5, 30 * 60)  # 5 codes de réinitialisation faux pour un même e-mail, puis le code est annulé
+LIMITE_CODE_REINIT_IP = (30, 30 * 60)  # 30 codes de réinitialisation faux par adresse IP, par 30 minutes
+LIMITE_RENVOI_REINIT = (1, 30)  # un nouvel envoi du code toutes les 30 secondes pour un même e-mail
 LIMITE_IDEE_IP = (60, 60)  # 60 idées par adresse IP, par minute
 
 # Le petit serveur Java qui propose des idées de prompts (voir IdeeServeur.java).
@@ -233,8 +238,8 @@ def promouvoir_si_admin(utilisateur_id, email, db):
             (utilisateur_id,),
         )
         db.commit()
-        
-        
+
+
 # ---------- Sessions : membre connecté, ou inscription en attente de confirmation ----------
 # Deux états possibles, jamais mélangés :
 #   - session["utilisateur_id"] : le membre est connecté (compte prêt) ;
@@ -299,7 +304,8 @@ def initialiser_db():
 def migrer_colonnes_manquantes(connexion):
     """Ajoute les colonnes ajoutées après la création initiale de la table à une base
     plus ancienne (connexion sociale, puis e-mail, puis nom/prénom/email_verifie,
-    puis est_admin, puis derniere_vue pour la messagerie).
+    puis est_admin, puis derniere_vue pour la messagerie, puis suggerer_mdp pour la
+    suggestion de changer de mot de passe, et code_hash pour le code de réinitialisation).
 
     Si prompthub.db vient d'une ancienne version du projet, mot_de_passe_hash y est
     encore obligatoire : supprime ce fichier une fois pour repartir d'une base propre
@@ -315,16 +321,23 @@ def migrer_colonnes_manquantes(connexion):
         ("email_verifie", "INTEGER NOT NULL DEFAULT 0"),
         ("est_admin", "INTEGER NOT NULL DEFAULT 0"),
         ("derniere_vue", "TEXT"),
+        ("suggerer_mdp", "INTEGER NOT NULL DEFAULT 0"),
     ):
         if colonne not in colonnes:
             connexion.execute(f"ALTER TABLE utilisateurs ADD COLUMN {colonne} {type_sql}")
+
+    # Le code à 6 chiffres de réinitialisation vit dans la même table que le jeton du lien :
+    # une demande = un jeton + un code (voir generer_reinitialisation).
+    colonnes_reinit = {ligne["name"] for ligne in connexion.execute("PRAGMA table_info(reinitialisations_mot_de_passe)")}
+    if "code_hash" not in colonnes_reinit:
+        connexion.execute("ALTER TABLE reinitialisations_mot_de_passe ADD COLUMN code_hash TEXT")
 
     # Index unique posé ici (et pas directement dans le CREATE TABLE de schema.sql) :
     # il doit être créé après coup pour une base ancienne, une fois la colonne email
     # ajoutée ci-dessus. NULL est autorisé plusieurs fois (comptes sans e-mail connu).
     connexion.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_utilisateurs_email ON utilisateurs(email)")
-    
-    
+
+
 def corriger_anciennes_categories(connexion):
     """Range dans une catégorie actuelle les prompts restés dans une catégorie de la toute
     première version (Productivité, Code, Écriture, Apprentissage) : sans ça, ils n'apparaissent
@@ -474,28 +487,104 @@ def maintenant_utc():
 
 
 # ---------- Mot de passe oublié ----------
-def generer_jeton_reset(utilisateur_id, db):
-    """Crée un jeton de réinitialisation à usage unique, valable 30 minutes.
+def hacher_code_reinit(utilisateur_id, code):
+    """Le hash du code à 6 chiffres, calculé avec la clé secrète du site (secret_key.txt).
 
-    Seul le hash du jeton part en base : si quelqu'un lisait la base de données, il
-    ne pourrait pas reconstituer un lien de réinitialisation valide à partir de ça.
-    Le jeton en clair, lui, n'existe que dans le lien envoyé (ou affiché, voir
-    envoyer_email_reinitialisation).
+    Un code n'a que 1 000 000 de possibilités : avec un simple hash, quelqu'un qui lirait la
+    base de données retrouverait n'importe quel code en quelques secondes. Avec la clé secrète
+    (qui n'est pas dans la base), c'est impossible sans elle.
     """
-    # Un nouveau lien annule les précédents : un seul lien valable à la fois.
+    message = f"{utilisateur_id}:{code}".encode("utf-8")
+    return hmac.new(str(app.secret_key).encode("utf-8"), message, hashlib.sha256).hexdigest()
+
+
+def generer_reinitialisation(utilisateur_id, db, avec_code=True):
+    """Crée une demande de réinitialisation, valable 30 minutes : un jeton (pour le lien) et,
+    si avec_code est vrai, un code à 6 chiffres. Renvoie (jeton, code) ; code vaut None sans code.
+
+    Le lien et le code sont deux façons d'ouvrir la MÊME demande : l'utiliser d'une façon la
+    ferme (colonne utilise), donc l'autre ne marche plus. Seuls des hash partent en base (voir
+    hacher_code_reinit) : le jeton et le code en clair n'existent que dans l'e-mail envoyé
+    (ou affiché, voir envoyer_email_reinitialisation).
+    """
+    # Une nouvelle demande annule les précédentes : un seul lien et un seul code valables à la fois.
     db.execute(
         "UPDATE reinitialisations_mot_de_passe SET utilise = 1 WHERE utilisateur_id = ? AND utilise = 0",
         (utilisateur_id,),
     )
     jeton = secrets.token_urlsafe(32)
     jeton_hash = hashlib.sha256(jeton.encode("utf-8")).hexdigest()
+    code = f"{secrets.randbelow(1_000_000):06d}" if avec_code else None
+    code_hash = hacher_code_reinit(utilisateur_id, code) if code else None
     expire_le = (maintenant_utc() + DUREE_JETON_RESET).isoformat()
     db.execute(
-        "INSERT INTO reinitialisations_mot_de_passe (utilisateur_id, jeton_hash, expire_le) VALUES (?, ?, ?)",
-        (utilisateur_id, jeton_hash, expire_le),
+        "INSERT INTO reinitialisations_mot_de_passe (utilisateur_id, jeton_hash, code_hash, expire_le) "
+        "VALUES (?, ?, ?, ?)",
+        (utilisateur_id, jeton_hash, code_hash, expire_le),
     )
     db.commit()
-    return jeton
+    return jeton, code
+
+
+def generer_jeton_reset(utilisateur_id, db):
+    """Comme generer_reinitialisation, mais sans code : renvoie seulement le jeton du lien."""
+    return generer_reinitialisation(utilisateur_id, db, avec_code=False)[0]
+
+
+def trouver_reset_par_code(utilisateur_id, code, db):
+    """Retrouve la demande de réinitialisation de ce compte qui correspond à ce code (tapé par la
+    personne). Renvoie None si le code est faux, déjà utilisé, annulé ou expiré."""
+    ligne = db.execute(
+        "SELECT id AS reset_id, expire_le FROM reinitialisations_mot_de_passe "
+        "WHERE utilisateur_id = ? AND code_hash = ? AND utilise = 0",
+        (utilisateur_id, hacher_code_reinit(utilisateur_id, code)),
+    ).fetchone()
+
+    if ligne is None:
+        return None
+    if datetime.fromisoformat(ligne["expire_le"]) < maintenant_utc():
+        return None
+    return ligne
+
+
+def lancer_reinitialisation(email, db):
+    """Tout ce qui suit une demande « mot de passe oublié » pour cette adresse : les limites
+    d'envoi, la création du lien et du code, puis l'e-mail. Ne renvoie rien : la réponse du site
+    est la même dans tous les cas (voir demander_reinitialisation), pour ne pas révéler quelles
+    adresses ont un compte.
+
+    Le code n'est créé que pour un compte dont l'e-mail est confirmé : sinon, quelqu'un qui se
+    serait inscrit avec l'adresse d'un autre garderait son propre mot de passe après la connexion
+    de la vraie personne par code. Ces comptes-là n'ont que le lien (qui change le mot de passe).
+    """
+    if not (
+        essai_permis("oubli:" + email[:120], LIMITE_OUBLI_EMAIL)
+        and essai_permis("oubli-ip:" + adresse_ip(), LIMITE_OUBLI_IP)
+    ):
+        return
+
+    # Nouveau code : les codes faux de l'ancien ne comptent plus.
+    oublier_essais("code-reinit:" + email[:120])
+
+    ligne = db.execute(
+        "SELECT id, nom_utilisateur, email_verifie FROM utilisateurs "
+        "WHERE email = ? AND mot_de_passe_hash IS NOT NULL",
+        (email,),
+    ).fetchone()
+    if ligne is None:
+        return
+
+    jeton, code = generer_reinitialisation(ligne["id"], db, avec_code=bool(ligne["email_verifie"]))
+    lien = url_for("page_reinitialisation", jeton=jeton, _external=True)
+    # Si l'envoi échoue, l'erreur s'affiche dans la console du serveur (voir envoyer_email_reinitialisation).
+    envoyer_email_reinitialisation(email, ligne["nom_utilisateur"], lien, code)
+
+
+def masquer_email(email):
+    """« awa@gmail.com » devient « a***@gmail.com » : on rappelle à la personne où le code est
+    parti sans afficher l'adresse en entier."""
+    debut, _, domaine = email.partition("@")
+    return (debut[:1] + "***@" + domaine) if domaine else "***"
 
 
 def trouver_reset_valide(jeton, db):
@@ -520,12 +609,12 @@ def trouver_reset_valide(jeton, db):
     return ligne
 
 
-def envoyer_email_reinitialisation(email, nom_utilisateur, lien):
-    """Envoie le lien de réinitialisation par e-mail si email_config.json est rempli.
+def envoyer_email_reinitialisation(email, nom_utilisateur, lien, code=None):
+    """Envoie par e-mail le lien de réinitialisation et, s'il y en a un, le code à 6 chiffres.
 
-    Sinon (cas par défaut), affiche simplement le lien dans la console du serveur :
-    ça permet de tester tout le parcours "mot de passe oublié" sans avoir à
-    configurer un vrai compte e-mail (voir le README).
+    Sinon (cas par défaut, email_config.json pas rempli), affiche simplement le lien et le code
+    dans la console du serveur : ça permet de tester tout le parcours "mot de passe oublié"
+    sans avoir à configurer un vrai compte e-mail (voir le README).
 
     Renvoie True si l'e-mail est parti (ou affiché dans la console), False si l'envoi a
     échoué (serveur d'e-mails injoignable, identifiants refusés...) : l'erreur est alors
@@ -536,20 +625,37 @@ def envoyer_email_reinitialisation(email, nom_utilisateur, lien):
             f"[PromptHub] Aucun e-mail configuré (voir le README). "
             f"Lien de réinitialisation pour {nom_utilisateur} <{email}> : {lien}"
         )
+        if code:
+            print(f"[PromptHub] Code de réinitialisation à 6 chiffres pour {nom_utilisateur} <{email}> : {code}")
         return True
 
     message = EmailMessage()
     message["Subject"] = "Réinitialise ton mot de passe PromptHub"
     message["From"] = CONFIG_EMAIL["adresse"]
     message["To"] = email
-    message.set_content(
-        f"Bonjour {nom_utilisateur},\n\n"
-        "Quelqu'un (probablement toi) a demandé à réinitialiser le mot de passe de ton "
-        "compte PromptHub. Clique sur ce lien pour choisir un nouveau mot de passe "
-        f"(valable 30 minutes) :\n\n{lien}\n\n"
-        "Si tu n'es pas à l'origine de cette demande, tu peux ignorer cet e-mail : "
-        "ton mot de passe actuel reste inchangé."
-    )
+    if code:
+        message.set_content(
+            f"Bonjour {nom_utilisateur},\n\n"
+            "Quelqu'un (probablement toi) a demandé à réinitialiser le mot de passe de ton "
+            "compte PromptHub. Tu as deux façons de continuer, valables 30 minutes "
+            "(utiliser l'une annule l'autre) :\n\n"
+            "1. Saisis ce code à 6 chiffres sur la page PromptHub restée ouverte. Tu seras "
+            "connecté, puis on te proposera de choisir un nouveau mot de passe :\n\n"
+            f"        {code}\n\n"
+            "2. Ou clique sur ce lien pour choisir directement un nouveau mot de passe :\n\n"
+            f"{lien}\n\n"
+            "Ne donne ce code à personne. Si tu n'es pas à l'origine de cette demande, "
+            "tu peux ignorer cet e-mail : ton mot de passe actuel reste inchangé."
+        )
+    else:
+        message.set_content(
+            f"Bonjour {nom_utilisateur},\n\n"
+            "Quelqu'un (probablement toi) a demandé à réinitialiser le mot de passe de ton "
+            "compte PromptHub. Clique sur ce lien pour choisir un nouveau mot de passe "
+            f"(valable 30 minutes) :\n\n{lien}\n\n"
+            "Si tu n'es pas à l'origine de cette demande, tu peux ignorer cet e-mail : "
+            "ton mot de passe actuel reste inchangé."
+        )
 
     try:
         with smtplib.SMTP_SSL(CONFIG_EMAIL["serveur"], CONFIG_EMAIL.get("port", 465), timeout=15) as serveur:
@@ -998,7 +1104,7 @@ def connexion_sociale(fournisseur):
     """Lance la connexion via un réseau social (redirige vers Google, GitHub...)."""
     if fournisseur not in FOURNISSEURS_ACTIFS:
         return redirect(url_for("page_connexion"))
-    
+
     # La page d'où vient la personne (connexion.js l'ajoute à l'adresse : ?suite=/generateur...)
     # est gardée dans la session le temps du détour par le réseau social.
     suite = request.args.get("suite", "")
@@ -1576,7 +1682,7 @@ def connexion():
 
     db = get_db()
     ligne = db.execute(
-        "SELECT id, nom_utilisateur, prenom, mot_de_passe_hash, email, email_verifie "
+        "SELECT id, nom_utilisateur, prenom, mot_de_passe_hash, email, email_verifie, suggerer_mdp "
         "FROM utilisateurs WHERE nom_utilisateur = ? OR email = ?",
         (identifiant, identifiant.lower()),
     ).fetchone()
@@ -1613,11 +1719,17 @@ def connexion():
         )
 
     ouvrir_session(ligne["id"], ligne["nom_utilisateur"], ligne["email"], db)
+    if ligne["suggerer_mdp"]:
+        # Cette personne s'est récemment connectée avec un code de réinitialisation sans changer de
+        # mot de passe : on le lui suggère à nouveau (voir connexion_par_code).
+        session["proposer_mdp"] = "rappel"
     return jsonify({"nom_utilisateur": ligne["nom_utilisateur"], "est_admin": session["est_admin"], "email_verifie": True})
 
 
 @app.post("/api/mot-de-passe-oublie")
 def demander_reinitialisation():
+    """Envoie par e-mail un code à 6 chiffres ET un lien de réinitialisation, puis indique à la
+    page d'ouvrir la saisie du code (voir page_code_reinitialisation)."""
     donnees = request.get_json(silent=True)
     if not isinstance(donnees, dict):
         return jsonify({"erreur": "Données invalides."}), 400
@@ -1626,32 +1738,113 @@ def demander_reinitialisation():
 
     # Toujours le même message, que l'e-mail corresponde à un compte ou non : sinon,
     # quelqu'un pourrait s'en servir pour deviner quels e-mails sont inscrits.
-    reponse = {"message": "Si un compte existe avec cet e-mail, un lien de réinitialisation vient d'être envoyé."}
+    reponse = {
+        "message": "Si un compte existe avec cet e-mail, un code et un lien de réinitialisation viennent d'être envoyés."
+    }
     if not email_valide(email):
         return jsonify(reponse)
 
-    # Trop de demandes pour cet e-mail ou depuis cette adresse IP : on n'envoie rien, et la
-    # réponse reste la même (pour ne rien révéler).
-    if not (
-        essai_permis("oubli:" + email[:120], LIMITE_OUBLI_EMAIL)
-        and essai_permis("oubli-ip:" + adresse_ip(), LIMITE_OUBLI_IP)
-    ):
-        return jsonify(reponse)
+    # Trop de demandes pour cet e-mail ou depuis cette adresse IP : rien n'est envoyé, et la
+    # réponse reste la même (pour ne rien révéler). Voir lancer_reinitialisation.
+    lancer_reinitialisation(email, get_db())
+
+    # La page où taper le code s'ouvre dans tous les cas, même pour une adresse sans compte :
+    # sinon, elle ne s'ouvrirait que pour les adresses inscrites.
+    session["reinit_email"] = email
+    reponse["suite"] = "/reinitialiser-code"
+    return jsonify(reponse)
+
+
+@app.get("/reinitialiser-code")
+def page_code_reinitialisation():
+    """La page où l'on tape le code à 6 chiffres reçu par e-mail. Elle ne s'ouvre qu'après une
+    demande (l'adresse est gardée dans la session, voir demander_reinitialisation)."""
+    email = session.get("reinit_email")
+    if not email:
+        return redirect(url_for("page_connexion"))
+    return render_template("reinitialiser_code.html", email_masque=masquer_email(email))
+
+
+@app.post("/api/reinitialiser-code/renvoyer")
+def renvoyer_code_reinitialisation():
+    """« Renvoyer le code » : relance la demande pour l'adresse de la session. Un seul envoi toutes
+    les 30 secondes, et la limite par heure de lancer_reinitialisation s'applique aussi."""
+    email = session.get("reinit_email")
+    if not email:
+        return jsonify({"erreur": "Cette demande n'est plus valable. Refais une demande de réinitialisation."}), 400
+
+    if essai_permis("oubli-delai:" + email[:120], LIMITE_RENVOI_REINIT):
+        lancer_reinitialisation(email, get_db())
+    return jsonify({"message": "Si un compte existe avec cette adresse, un nouveau code vient d'être envoyé."})
+
+
+@app.post("/api/reinitialiser-code")
+def connexion_par_code():
+    """Deuxième façon de réinitialiser : taper le code à 6 chiffres. Le code ne change pas le mot
+    de passe, il CONNECTE (l'e-mail prouve que c'est bien la personne) ; on lui propose ensuite
+    de choisir un nouveau mot de passe, ce qu'elle peut reporter (voir les routes /api/mot-de-passe/).
+
+    Un code a 1 000 000 de possibilités : 5 codes faux de suite pour un même e-mail l'annulent
+    (le lien reste valable), et une même adresse IP est limitée (voir LIMITE_CODE_REINIT)."""
+    email = session.get("reinit_email")
+    if not email:
+        return jsonify({"erreur": "Cette demande n'est plus valable. Refais une demande de réinitialisation."}), 400
+
+    donnees = request.get_json(silent=True)
+    if not isinstance(donnees, dict):
+        return jsonify({"erreur": "Données invalides."}), 400
+
+    # On accepte « 123 456 » ou « 123-456 » : seuls les espaces et tirets sont ignorés.
+    code = texte_ou_vide(donnees.get("code")).replace(" ", "").replace("-", "")
+    if not (len(code) == 6 and code.isascii() and code.isdigit()):
+        return jsonify({"erreur": "Le code contient 6 chiffres."}), 400
+
+    cle = "code-reinit:" + email[:120]
+    cle_ip = "code-reinit-ip:" + adresse_ip()
+    if limite_atteinte(cle_ip, LIMITE_CODE_REINIT_IP):
+        return jsonify({"erreur": MESSAGE_TROP_D_ESSAIS}), 429
+    if limite_atteinte(cle, LIMITE_CODE_REINIT):
+        return jsonify({"erreur": "Trop de codes faux : clique sur « Renvoyer le code » pour en recevoir un nouveau."}), 429
 
     db = get_db()
-    ligne = db.execute(
-        "SELECT id, nom_utilisateur FROM utilisateurs WHERE email = ? AND mot_de_passe_hash IS NOT NULL",
+    compte = db.execute(
+        "SELECT id, nom_utilisateur, email FROM utilisateurs "
+        "WHERE email = ? AND mot_de_passe_hash IS NOT NULL AND email_verifie = 1",
         (email,),
     ).fetchone()
+    ligne = trouver_reset_par_code(compte["id"], code, db) if compte else None
 
-    if ligne is not None:
-        jeton = generer_jeton_reset(ligne["id"], db)
-        lien = url_for("page_reinitialisation", jeton=jeton, _external=True)
-        # Si l'envoi échoue, l'erreur s'affiche dans la console du serveur. La réponse reste la
-        # même : dire "échec" ici révélerait que l'e-mail correspond à un compte.
-        envoyer_email_reinitialisation(email, ligne["nom_utilisateur"], lien)
+    if ligne is None:
+        # Même réponse que le compte existe ou non (voir demander_reinitialisation).
+        compter_essai(cle, LIMITE_CODE_REINIT)
+        compter_essai(cle_ip, LIMITE_CODE_REINIT_IP)
+        if limite_atteinte(cle, LIMITE_CODE_REINIT):
+            if compte:
+                db.execute(
+                    "UPDATE reinitialisations_mot_de_passe SET code_hash = NULL "
+                    "WHERE utilisateur_id = ? AND utilise = 0",
+                    (compte["id"],),
+                )
+                db.commit()
+            return jsonify({"erreur": "Trop de codes faux : ce code est annulé. Clique sur « Renvoyer le code » pour en recevoir un nouveau."}), 429
+        return jsonify({"erreur": "Code incorrect ou expiré."}), 400
 
-    return jsonify(reponse)
+    # Code bon : la demande est fermée (le lien de l'e-mail ne marche donc plus), et on retient que
+    # cette personne n'a pas encore choisi de nouveau mot de passe (voir suggerer_mdp, schema.sql).
+    db.execute(
+        "UPDATE reinitialisations_mot_de_passe SET utilise = 1 WHERE utilisateur_id = ? AND utilise = 0",
+        (compte["id"],),
+    )
+    db.execute("UPDATE utilisateurs SET suggerer_mdp = 1 WHERE id = ?", (compte["id"],))
+    db.commit()
+    oublier_essais(cle)
+
+    ouvrir_session(compte["id"], compte["nom_utilisateur"], compte["email"], db)
+    # mdp_libre : tant que cette session reste ouverte, on peut changer de mot de passe sans taper
+    # l'ancien (la personne l'a oublié). proposer_mdp : la fenêtre qui le propose à l'arrivée.
+    session["mdp_libre"] = True
+    session["proposer_mdp"] = "code"
+    return jsonify({"nom_utilisateur": compte["nom_utilisateur"], "est_admin": session["est_admin"], "suite": "/"})
 
 
 @app.get("/reinitialiser/<jeton>")
@@ -1682,13 +1875,92 @@ def reinitialiser_mot_de_passe():
     # L'e-mail est donc confirmé (et quelqu'un qui se serait inscrit avec cette adresse sans en être
     # le propriétaire perd son mot de passe).
     db.execute(
-        "UPDATE utilisateurs SET mot_de_passe_hash = ?, email_verifie = 1 WHERE id = ?",
+        "UPDATE utilisateurs SET mot_de_passe_hash = ?, email_verifie = 1, suggerer_mdp = 0 WHERE id = ?",
         (generate_password_hash(mot_de_passe), ligne["utilisateur_id"]),
     )
     db.execute("UPDATE reinitialisations_mot_de_passe SET utilise = 1 WHERE id = ?", (ligne["reset_id"],))
     db.commit()
 
     return jsonify({"nom_utilisateur": ligne["nom_utilisateur"]})
+
+
+# ---------- Changer son mot de passe (une fois connecté) ----------
+# Deux états de session en jeu (jamais écrits en base) :
+#   - session["mdp_libre"] : la session a été ouverte avec un code de réinitialisation (voir
+#     connexion_par_code). Tant qu'elle dure, on peut changer de mot de passe sans taper l'ancien
+#     (la personne l'a oublié). Se déconnecter la fait disparaître.
+#   - session["proposer_mdp"] : "code" (juste après le code) ou "rappel" (à la connexion suivante,
+#     si la personne n'a rien changé) : la page affiche alors la fenêtre qui propose de changer
+#     de mot de passe (voir fenetre-mot-de-passe.js). Elle peut être ignorée.
+@app.post("/api/mot-de-passe/changer")
+def changer_son_mot_de_passe():
+    """Change le mot de passe du membre connecté. Il faut l'ancien, sauf après une connexion par
+    code (voir session["mdp_libre"]) : trop d'anciens mots de passe faux de suite bloquent un moment."""
+    if "utilisateur_id" not in session:
+        return jsonify({"erreur": "Connecte-toi pour continuer."}), 401
+
+    donnees = request.get_json(silent=True)
+    if not isinstance(donnees, dict):
+        return jsonify({"erreur": "Données invalides."}), 400
+
+    ancien = texte_ou_vide(donnees.get("ancien"))
+    nouveau = texte_ou_vide(donnees.get("nouveau"))
+
+    db = get_db()
+    ligne = db.execute(
+        "SELECT id, mot_de_passe_hash FROM utilisateurs WHERE id = ?", (session["utilisateur_id"],)
+    ).fetchone()
+    if ligne is None:
+        session.clear()
+        return jsonify({"erreur": "Connecte-toi pour continuer."}), 401
+    if ligne["mot_de_passe_hash"] is None:
+        return jsonify({"erreur": "Ton compte se connecte avec un réseau social : il n'a pas de mot de passe PromptHub."}), 400
+
+    if not session.get("mdp_libre"):
+        cle = f"mdp-actuel:{ligne['id']}"
+        if limite_atteinte(cle, LIMITE_CONNEXION_COMPTE):
+            return jsonify({"erreur": MESSAGE_TROP_D_ESSAIS}), 429
+        if not check_password_hash(ligne["mot_de_passe_hash"], ancien):
+            compter_essai(cle, LIMITE_CONNEXION_COMPTE)
+            return jsonify({"erreur": "Le mot de passe actuel est incorrect."}), 400
+        oublier_essais(cle)
+
+    if not mot_de_passe_valide(nouveau):
+        return jsonify(
+            {"erreur": "Le mot de passe doit faire au moins 8 caractères, avec une majuscule, un chiffre et un symbole."}
+        ), 400
+    if check_password_hash(ligne["mot_de_passe_hash"], nouveau):
+        return jsonify({"erreur": "Choisis un mot de passe différent de l'actuel."}), 400
+
+    db.execute(
+        "UPDATE utilisateurs SET mot_de_passe_hash = ?, suggerer_mdp = 0 WHERE id = ?",
+        (generate_password_hash(nouveau), ligne["id"]),
+    )
+    # Les liens et codes de réinitialisation encore ouverts ne servent plus à rien.
+    db.execute(
+        "UPDATE reinitialisations_mot_de_passe SET utilise = 1 WHERE utilisateur_id = ? AND utilise = 0",
+        (ligne["id"],),
+    )
+    db.commit()
+    session.pop("mdp_libre", None)
+    session.pop("proposer_mdp", None)
+    return jsonify({"ok": True})
+
+
+@app.post("/api/mot-de-passe/plus-tard")
+def reporter_changement_mot_de_passe():
+    """« Plus tard » dans la fenêtre qui propose de changer de mot de passe : la fenêtre ne
+    s'ouvre plus sur les pages suivantes. Après un code, la suggestion revient une fois à la
+    connexion suivante ; après ce rappel-là, c'est terminé."""
+    if "utilisateur_id" not in session:
+        return jsonify({"erreur": "Connecte-toi pour continuer."}), 401
+
+    if session.get("proposer_mdp") == "rappel":
+        db = get_db()
+        db.execute("UPDATE utilisateurs SET suggerer_mdp = 0 WHERE id = ?", (session["utilisateur_id"],))
+        db.commit()
+    session.pop("proposer_mdp", None)
+    return jsonify({"ok": True})
 
 
 @app.post("/api/deconnexion")
@@ -1705,6 +1977,8 @@ def info_session():
                 "id": session["utilisateur_id"],
                 "nom_utilisateur": session["nom_utilisateur"],
                 "est_admin": bool(session.get("est_admin")),
+                "proposer_mot_de_passe": session.get("proposer_mdp"),
+                "ancien_requis": not session.get("mdp_libre"),
             }
         )
     return jsonify({"id": None, "nom_utilisateur": None, "est_admin": False})
@@ -1730,9 +2004,9 @@ def statistiques():
             ],
         }
     )
-    
-    
-    # ---------- Idées de prompts (serveur Java) ----------
+
+
+# ---------- Idées de prompts (serveur Java) ----------
 def demander_une_idee(categorie):
     """Demande une idée au serveur Java (IdeeServeur.java), dans la catégorie voulue ("" = au
     hasard). Renvoie {"idee", "mots_cles", "categorie"}, ou None si le serveur est arrêté, trop
@@ -1785,6 +2059,8 @@ initialiser_db()
 enregistrer_espace(app)
 # Le générateur de prompts (page /generateur) vit dans generateur.py.
 enregistrer_generateur(app)
+# La tour de contrôle (page /admin, journal d'activité) vit dans admin.py.
+enregistrer_admin(app, EMAILS_ADMIN, URL_SERVEUR_IDEES)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5050)

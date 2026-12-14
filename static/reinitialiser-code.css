@@ -1,0 +1,44 @@
+/* ============================================================
+   PromptHub - reinitialiser-code.css
+   La page où l'on tape le code à 6 chiffres reçu par e-mail (templates/reinitialiser_code.html).
+   Le reste de l'apparence vient de connexion.css, connexion-motion.css et connexion-core.css.
+   ============================================================ */
+
+/* Le champ du code : gros chiffres espacés, centrés. */
+.input-box input.champ-code {
+    padding: 0.7rem 1rem;
+    font-size: 1.7rem;
+    font-weight: 600;
+    letter-spacing: 0.45em;
+    text-align: center;
+    text-indent: 0.45em;
+    font-variant-numeric: tabular-nums;
+}
+
+.input-box input.champ-code::placeholder {
+    letter-spacing: 0.45em;
+    opacity: 0.45;
+}
+
+/* Un lien qui ressemble à un bouton discret : désactivé pendant le délai avant un nouvel envoi. */
+.lien-oubli:disabled {
+    text-decoration: none;
+    opacity: 0.6;
+    cursor: default;
+}
+
+.carte-pied {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.carte-pied .lien-oubli {
+    margin: 0.9rem 0 0;
+    text-align: center;
+}
+
+.carte-pied .lien-retour {
+    margin-top: 0.6rem;
+}

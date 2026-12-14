@@ -406,6 +406,10 @@ formulaireOubli.addEventListener("submit", async (evenement) => {
             body: JSON.stringify({ email: email }),
         });
         afficherMessage(messageOubli, donnees.message, "ok");
+        if (donnees.suite) {
+            // La page où l'on tape le code s'ouvre tout de suite (voir page_code_reinitialisation).
+            window.location.href = donnees.suite;
+        }
     } catch (erreur) {
         afficherMessage(messageOubli, erreur.message, "erreur");
     }

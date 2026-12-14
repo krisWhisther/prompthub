@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <script>
+        // Reprend le thème choisi sur la page d'accueil (même clé que CLE_THEME
+        // dans script.js), avant même l'affichage : sinon la page s'afficherait un
+        // bref instant en sombre avant que le thème choisi ne s'applique.
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem("prompthub-theme") === "light" ? "light" : "dark";
+        } catch (erreur) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PromptHub : saisis le code reçu par e-mail.">
+    <meta name="robots" content="noindex">
+    <title>Code de réinitialisation — PromptHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='connexion.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='connexion-motion.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='connexion-core.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='reinitialiser-code.css') }}">
+    <script src="{{ url_for('static', filename='reinitialiser-code.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='connexion-motion.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='connexion-core-optimisation.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='connexion-core-interaction.js') }}" defer></script>
+</head>
+<body class="page-connexion ph-motion-ready">
+
+    <!-- Décor : le même noyau AI animé que sur la page de connexion (voir connexion.html). -->
+    <div class="fond-tech" aria-hidden="true">
+
+        <div class="noyau-ai-scene">
+
+            <!-- Aura lumineuse centrale -->
+            <div class="noyau-aura"></div>
+
+            <!-- Anneau orbital horizontal -->
+            <div class="noyau-orbite noyau-orbite-1">
+                <span class="noyau-particule"></span>
+            </div>
+
+            <!-- Anneau orbital incliné -->
+            <div class="noyau-orbite noyau-orbite-2">
+                <span class="noyau-particule"></span>
+            </div>
+
+            <!-- Troisième anneau orbital -->
+            <div class="noyau-orbite noyau-orbite-3">
+                <span class="noyau-particule"></span>
+            </div>
+
+            <!-- Sphère centrale -->
+            <div class="noyau-coeur">
+                <div class="noyau-coeur-interne"></div>
+                <div class="noyau-reflet"></div>
+            </div>
+
+            <!-- Anneau lumineux supplémentaire -->
+            <div class="noyau-anneau-externe"></div>
+
+        </div>
+
+    </div>
+
+    <a class="retour-accueil" href="/">
+        <span class="logo-pastille" aria-hidden="true">✦</span>
+        PromptHub
+    </a>
+
+    <main class="scene">
+        <div class="modale-carte">
+            <h1>Saisis ton code</h1>
+            <p class="texte-doux">
+                Si un compte existe avec l'adresse <strong>{{ email_masque }}</strong>, un e-mail vient d'y être
+                envoyé avec un code à 6 chiffres (valable 30 minutes). Tape-le ci-dessous : tu seras connecté, puis on
+                te proposera de choisir un nouveau mot de passe. Tu peux aussi cliquer sur le lien de cet e-mail pour
+                changer directement ton mot de passe.
+            </p>
+
+            <form id="formulaire-code" novalidate>
+                <div class="input-box">
+                    <input type="text" id="code-reinit" class="champ-code" placeholder="000000" inputmode="numeric" autocomplete="one-time-code" maxlength="12" aria-label="Code à 6 chiffres" required>
+                </div>
+                <button type="submit" class="btn">Valider le code</button>
+                <p id="message-code" class="message" role="status"></p>
+            </form>
+
+            <div class="carte-pied">
+                <button type="button" class="lien-oubli" id="bouton-renvoyer">Renvoyer le code</button>
+                <small class="indice">Rien reçu ? Regarde dans tes courriers indésirables. 3 demandes au maximum par heure.</small>
+                <a class="lien-retour" href="/connexion">Retour à la connexion</a>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>

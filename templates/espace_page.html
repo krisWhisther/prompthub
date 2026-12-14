@@ -64,6 +64,18 @@
             </dl>
             {% endif %}
 
+            {% if securite %}
+            <section class="bloc-securite">
+                <h2>Mot de passe</h2>
+                {% if securite.a_mot_de_passe %}
+                <p class="texte-doux">Choisis un mot de passe plus sûr et facile à retenir. Connecté avec le code reçu par e-mail, tu peux le changer sans saisir l'ancien.</p>
+                <button type="button" class="bouton bouton-principal" data-ouvrir-mot-de-passe>Changer mon mot de passe</button>
+                {% else %}
+                <p class="texte-doux">Ton compte se connecte avec {{ securite.reseau or "un réseau social" }} : il n'a pas de mot de passe PromptHub à changer.</p>
+                {% endif %}
+            </section>
+            {% endif %}
+
             {% if page.prevu %}
             <h2>Ce qui est prévu</h2>
             <ul class="liste-prevue">

@@ -6,12 +6,13 @@ Le projet est écrit en **Python (Flask)** avec une base **SQLite**, et du HTML,
 
 ## Ce que fait le site
 
-- **Comptes** : inscription avec confirmation de l'adresse e-mail par un code, connexion, mot de passe oublié, connexion avec Google, GitHub, Facebook ou LinkedIn (si les identifiants du réseau sont configurés).
+- **Comptes** : inscription avec confirmation de l'adresse e-mail par un code, connexion, mot de passe oublié (par un code à 6 chiffres ou par un lien, reçus par e-mail), changement de mot de passe, connexion avec Google, GitHub, Facebook ou LinkedIn (si les identifiants du réseau sont configurés).
 - **Bibliothèque** : prompts classés en 6 catégories, tags libres, favoris, notes de 1 à 5 étoiles, commentaires avec 👍 / 👎, modification et suppression de ses propres prompts.
 - **Messagerie** : conversations privées et groupes, en temps réel (WebSocket), accusés de lecture, indicateur « est en train d'écrire », envoi d'images.
 - **Générateur de prompts** : on tape quelques mots-clés (« quiz, la Révolution française, collégiens, 10 questions ») et le site propose trois prompts prêts à l'emploi, publiables dans la bibliothèque. Il fonctionne avec des règles, sans intelligence artificielle externe, donc sans clé ni frais. Le bouton « Une idée au hasard » (et la tuile « Idée du moment » de l'accueil, avec son lien « En faire un prompt ») partent d'une idée proposée par le serveur Java.
 - **Espace personnel** : profil, « à propos de moi », vidéos, favoris, notifications.
 - **Administrateur** : modifier ou supprimer n'importe quel prompt ou commentaire.
+- **Tour de contrôle** (page `/admin`, réservée aux administrateurs) : tableau de bord, activité du site en direct, journal de tout ce qui s'y fait (qui, quoi, quand), liste et fiche des membres.
 
 ## Installation
 
@@ -74,6 +75,8 @@ Sans `email_config.json`, le site fonctionne quand même : les codes et les lien
 
 Un compte devient administrateur quand son adresse figure dans cette liste **et** qu'il a confirmé cette adresse avec le code reçu par e-mail. Redémarre le serveur après avoir modifié le fichier.
 
+Les comptes de cette liste sont les **propriétaires** du site : la tour de contrôle les affiche comme « Propriétaire ». Les autres administrateurs (qu'on pourra nommer depuis la tour de contrôle, prochaine étape) sont de simples « Administrateurs ».
+
 ### `email_config.json`
 
 ```json
@@ -110,12 +113,44 @@ Ce petit serveur propose une idée de prompt (144 idées possibles, dans les 6 c
 Le navigateur ne parle jamais directement au serveur Java : il appelle le site (`/api/idee`), et c'est Flask qui interroge le serveur Java, sur ton ordinateur seulement (`127.0.0.1:8081`). Quand le serveur Java est arrêté, le site affiche « Le serveur Java ne répond pas… » et tout le reste fonctionne normalement. Dans un deuxième terminal, dans le dossier du projet :
 
 ```powershell
-java -Dfile.encoding=UTF-8 IdeeServeur.java
+java "-Dfile.encoding=UTF-8" IdeeServeur.java
 ```
 
 Tests : <http://127.0.0.1:8081/api/idee> (directement) et <http://127.0.0.1:5050/api/idee> (par le site). Une catégorie précise se demande avec `?categorie=` suivi de son nom. Il faut un JDK (Java 11 ou plus récent).
 
 Pour ajouter des idées, ouvre `IdeeServeur.java` : chaque catégorie a une liste de modèles de phrases et une liste de sujets, que le serveur combine au hasard. Ajoute une ligne à l'une des deux listes (sans oublier la virgule à la fin de la ligne précédente), puis relance le serveur.
+
+## La tour de contrôle (`/admin`)
+
+Connecté avec un compte administrateur, ouvre le menu (la grille en haut à droite) puis « Tour de contrôle », ou va directement sur `/admin`. Pour un membre ordinaire, la page n'existe pas (erreur 404) ; un visiteur déconnecté est d'abord envoyé à la connexion.
+
+| Vue | Ce qu'elle montre |
+| --- | --- |
+| Tableau de bord | Les chiffres clés, les courbes (inscriptions, activité, visiteurs, membres actifs, heures de pointe), les prompts et membres les plus actifs, la sécurité et l'état du serveur. |
+| En direct | Chaque action qui se passe sur le site, à l'instant où elle se passe, et les membres en ligne. |
+| Journal | Tout l'historique, avec des filtres (type, gravité, membre, adresse IP, dates, recherche). |
+| Membres | La liste des comptes et la fiche de chacun (chiffres, adresses IP, dernières actions). |
+
+**Vie privée** : le journal garde *qui a fait quoi et quand*, jamais le contenu des messages privés (on voit seulement « message envoyé » dans telle conversation), jamais un mot de passe ni un code. Les adresses e-mail des connexions échouées sont masquées (`a***@exemple.com`). Les actions d'un administrateur sur le contenu d'un autre membre sont signalées dans la catégorie « Administration ».
+
+**Conservation** : les événements sont gardés 12 mois (sauf les actions d'administration, gardées sans limite), les adresses IP 90 jours, les visites 90 jours. Le nettoyage est automatique.
+
+Les tables du journal se créent toutes seules au premier lancement : il n'y a rien à installer.
+
+## Mot de passe oublié : un code ou un lien
+
+Sur la page de connexion, « Mot de passe oublié ? » demande l'adresse e-mail. Le site envoie **un seul e-mail** qui contient deux façons de continuer, valables 30 minutes. Utiliser l'une annule l'autre.
+
+| Méthode | Ce qui se passe |
+| --- | --- |
+| Le code à 6 chiffres | Une page s'ouvre aussitôt pour le taper. Code bon : la personne est connectée et arrive sur l'accueil, où une fenêtre lui propose de choisir un nouveau mot de passe (elle peut cliquer sur « Plus tard »). |
+| Le lien | Il ouvre la page « Nouveau mot de passe ». Une fois changé, la personne se reconnecte avec le nouveau. |
+
+**Changer son mot de passe plus tard** : menu, « Paramètres et confidentialité », « Sécurité du compte ». Après une connexion par code, on peut changer sans taper l'ancien mot de passe tant que la session reste ouverte ; sinon l'ancien est demandé. Si la personne n'a rien changé avant de se déconnecter, une fenêtre lui suggère de le faire à sa connexion suivante avec l'ancien mot de passe (une seule fois).
+
+**Sécurité** : le code est généré par le site et n'est jamais gardé en clair (la base ne contient qu'une empreinte calculée avec `secret_key.txt`). Cinq codes faux pour une même adresse annulent le code (le lien reste valable), 30 codes faux depuis une même adresse IP bloquent la saisie 30 minutes, et il y a 3 e-mails au maximum par heure et par adresse. Un code n'est créé que pour un compte dont l'e-mail est confirmé. Le site répond de la même façon que l'adresse ait un compte ou non. Les demandes, les codes refusés et les connexions par code apparaissent dans le journal de la tour de contrôle (jamais le code lui-même).
+
+Sans `email_config.json`, le code et le lien s'affichent dans le terminal du serveur. Si l'e-mail n'arrive vraiment pas, l'outil de secours `changer_mot_de_passe.py` (voir « Outils ») change un mot de passe directement.
 
 ## Outils
 
@@ -126,6 +161,14 @@ python supprimer_compte.py PSEUDO_OU_EMAIL
 ```
 
 L'outil montre ce qui va être supprimé, demande de taper `OUI`, fait une copie de sécurité de la base (`sauvegarde_AAAAMMJJ-HHMMSS.db`) puis supprime le compte et ses données. Les prompts écrits par ce compte sont conservés, sans auteur. Un compte administrateur ne peut pas être supprimé avec cet outil. Arrête le serveur avant de le lancer.
+
+### Changer un mot de passe (secours)
+
+```powershell
+python changer_mot_de_passe.py PSEUDO_OU_EMAIL
+```
+
+À utiliser quand l'e-mail de réinitialisation n'arrive pas. L'outil demande le nouveau mot de passe deux fois (sans l'afficher), applique les mêmes règles que le site, demande de taper `OUI`, fait une copie de sécurité de la base puis change le mot de passe. Arrête le serveur avant de le lancer.
 
 ### Sauvegarder la base
 
@@ -138,12 +181,14 @@ Tout le contenu du site est dans le fichier `prompthub.db`. Serveur arrêté, co
 | `app.py` | Le serveur : comptes, bibliothèque, API. |
 | `messagerie.py` | La messagerie (conversations, WebSocket, images). |
 | `espace.py` | L'espace personnel, le menu latéral, les notifications. |
+| `admin.py` | La tour de contrôle : journal d'activité, tableau de bord, direct, liste des membres. |
 | `generateur.py`, `generateur_donnees.py` | Le générateur de prompts : la logique, puis le vocabulaire et les modèles de phrases. |
 | `schema.sql` | La structure de la base de données. |
 | `prompts_depart.sql` | Les prompts ajoutés à la création d'une base neuve. |
 | `supprimer_compte.py` | L'outil de suppression de compte. |
+| `changer_mot_de_passe.py` | L'outil de secours pour changer un mot de passe. |
 | `IdeeServeur.java` | Le serveur Java d'idées (facultatif). |
-| `templates/` | Les pages HTML. |
+| `templates/` | Les pages HTML (dont `admin.html`, la tour de contrôle). |
 | `static/` | Le CSS, le JavaScript et l'icône du site. |
 | `televersements/` | Les images envoyées dans la messagerie (créé automatiquement, jamais sur GitHub). |
 

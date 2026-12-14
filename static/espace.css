@@ -1032,6 +1032,12 @@ body.page-espace::before {
     overflow-wrap: anywhere;
 }
 
+/* Page « Sécurité du compte » : le texte, puis le bouton qui ouvre la fenêtre du mot de passe. */
+.bloc-securite .texte-doux {
+    max-width: 34rem;
+    margin: 0 auto 1rem;
+}
+
 .page-info-actions {
     display: flex;
     flex-wrap: wrap;

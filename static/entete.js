@@ -5,6 +5,7 @@
 //   3. page active + trait lumineux qui glisse      4. bascule clair / sombre (étiquettes)
 //   5. état de connexion (profil rond, icônes, panneau)
 //   6. pastille des notifications
+//   7. fenêtre « changer mon mot de passe »
 // ============================================================
 
 (function () {
@@ -33,6 +34,9 @@
     const blocCompte = document.getElementById("bloc-compte-entete");
     const nomAffiche = document.getElementById("nom-utilisateur-affiche");
     const badgeAdmin = document.getElementById("badge-admin");
+    const lienAdmin = document.getElementById("lien-admin");
+    // Dernier état renvoyé par /api/session (voir chargerCompte).
+    let etatSession = null;
 
     const telephone = window.matchMedia("(max-width: 719px)");
 
@@ -307,6 +311,8 @@
         document.querySelectorAll("[data-visiteur]").forEach(function (element) {
             element.hidden = connecte;
         });
+        // Le lien « Tour de contrôle » suit le badge Admin (que chaque page met à jour).
+        lienAdmin.hidden = !(connecte && !badgeAdmin.hidden);
         document.querySelectorAll("[data-avatar]").forEach(function (element) {
             element.textContent = initiale(nom);
             element.style.setProperty("--teinte", String(teinteDepuis(nom)));
@@ -321,6 +327,7 @@
 
     new MutationObserver(appliquerEtat).observe(blocCompte, { attributes: true, attributeFilter: ["hidden"] });
     new MutationObserver(appliquerEtat).observe(nomAffiche, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(appliquerEtat).observe(badgeAdmin, { attributes: true, attributeFilter: ["hidden"] });
 
     function afficherCompte(nomUtilisateur, estAdmin) {
         const connecte = Boolean(nomUtilisateur);
@@ -340,7 +347,13 @@
                 throw new Error("Session indisponible");
             }
             const etat = await reponse.json();
+            etatSession = etat;
             afficherCompte(etat.nom_utilisateur, etat.est_admin);
+            // Après un code de réinitialisation (ou à la connexion suivante), on propose de
+            // choisir un nouveau mot de passe.
+            if (etat.nom_utilisateur && etat.proposer_mot_de_passe) {
+                ouvrirFenetreMotDePasse(etat.proposer_mot_de_passe, etat.ancien_requis);
+            }
         } catch (erreur) {
             afficherCompte(null, false);
         }
@@ -402,7 +415,52 @@
         afficherPastilleNotifications(0);
     });
 
-    // ---------- 7. Démarrage ----------
+    // ---------- 7. Fenêtre « changer mon mot de passe » ----------
+    // Son code (fenetre-mot-de-passe.js) et son style (fenetre-mot-de-passe.css) ne sont chargés
+    // que quand la fenêtre doit s'ouvrir : les autres visites n'y paient rien.
+    let chargementFenetre = null;
+
+    function chargerFenetreMotDePasse() {
+        if (window.PromptHub && window.PromptHub.ouvrirFenetreMotDePasse) {
+            return Promise.resolve();
+        }
+        if (chargementFenetre === null) {
+            chargementFenetre = new Promise(function (resoudre, rejeter) {
+                const feuille = document.createElement("link");
+                feuille.rel = "stylesheet";
+                feuille.href = "/static/fenetre-mot-de-passe.css";
+                document.head.appendChild(feuille);
+                const script = document.createElement("script");
+                script.src = "/static/fenetre-mot-de-passe.js";
+                script.onload = resoudre;
+                script.onerror = function () {
+                    chargementFenetre = null;
+                    rejeter(new Error("Fenêtre indisponible"));
+                };
+                document.head.appendChild(script);
+            });
+        }
+        return chargementFenetre;
+    }
+
+    function ouvrirFenetreMotDePasse(mode, ancienRequis) {
+        chargerFenetreMotDePasse().then(function () {
+            window.PromptHub.ouvrirFenetreMotDePasse(mode, ancienRequis);
+        }).catch(function () {
+            // Pas grave : la fenêtre se proposera à nouveau sur la page suivante.
+        });
+    }
+
+    // Un bouton marqué data-ouvrir-mot-de-passe (page Sécurité du compte) ouvre la même fenêtre.
+    document.addEventListener("click", function (evenement) {
+        if (!evenement.target.closest("[data-ouvrir-mot-de-passe]")) {
+            return;
+        }
+        evenement.preventDefault();
+        ouvrirFenetreMotDePasse("reglage", etatSession ? etatSession.ancien_requis : true);
+    });
+
+    // ---------- 8. Démarrage ----------
     window.PromptHub = Object.assign(window.PromptHub || {}, {
         teinte: teinteDepuis,
         initiale: initiale,

@@ -152,10 +152,10 @@ MENU_LATERAL = [
             "securite", "Sécurité du compte", "cadenas",
             "Protège ton compte.",
             [
-                "Changer ton mot de passe",
                 "Voir les connexions récentes",
                 "Se déconnecter de tous les appareils",
             ],
+            bientot=False,
         ),
         _page(
             "langue", "Langue", "globe",
@@ -385,6 +385,15 @@ def page_menu(slug):
         return redirect("/connexion")
 
     compte = None
+    securite = None
+    if slug == "securite":
+        # Un compte créé avec un réseau social n'a pas de mot de passe PromptHub à changer.
+        membre = membre_connecte()
+        ligne = db().execute("SELECT mot_de_passe_hash FROM utilisateurs WHERE id = ?", (membre["id"],)).fetchone()
+        securite = {
+            "a_mot_de_passe": ligne is not None and ligne["mot_de_passe_hash"] is not None,
+            "reseau": (membre["fournisseur"] or "").capitalize(),
+        }
     if slug == "statut":
         membre = membre_connecte()
         compte = {
@@ -395,7 +404,7 @@ def page_menu(slug):
             "role": "Administrateur" if membre["est_admin"] else "Membre",
             "cree_le": membre["cree_le"],
         }
-    return render_template("espace_page.html", page=page, compte=compte)
+    return render_template("espace_page.html", page=page, compte=compte, securite=securite)
 
 
 # ============================================================
