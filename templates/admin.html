@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <script>
+        // Avant même l'affichage : reprend le thème choisi (même clé que CLE_THEME dans
+        // script.js) pour éviter un flash de la mauvaise couleur.
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem("prompthub-theme") === "light" ? "light" : "dark";
+        } catch (erreur) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Page privée : jamais dans un moteur de recherche. -->
+    <meta name="robots" content="noindex, nofollow">
+    <title>Tour de contrôle — PromptHub</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+    <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
+</head>
+<body class="adm" data-moi="{{ membre.id }}" data-role="{{ role }}">
+    {% from "_icones.html" import icone %}
+    <a class="adm-saut" href="#adm-contenu">Aller au contenu</a>
+
+    <div class="adm-cadre">
+        <aside class="adm-rail" aria-label="Tour de contrôle">
+            <a class="adm-marque" href="#/tableau">
+                <span class="adm-marque-pastille" aria-hidden="true">✦</span>
+                <span class="adm-marque-textes">
+                    <span class="adm-marque-nom">PromptHub</span>
+                    <span class="adm-marque-sous">Tour de contrôle</span>
+                </span>
+            </a>
+
+            <nav class="adm-nav" aria-label="Sections">
+                <a class="adm-nav-lien" href="#/tableau" data-vue="tableau">{{ icone("boussole") }}<span>Tableau de bord</span></a>
+                <a class="adm-nav-lien" href="#/direct" data-vue="direct">{{ icone("etincelle") }}<span>En direct</span></a>
+                <a class="adm-nav-lien" href="#/journal" data-vue="journal">{{ icone("document") }}<span>Journal</span></a>
+                <a class="adm-nav-lien" href="#/membres" data-vue="membres">{{ icone("amis") }}<span>Membres</span></a>
+
+                <p class="adm-nav-titre">Prochainement</p>
+                <span class="adm-nav-lien adm-nav-bientot" aria-disabled="true">{{ icone("drapeau") }}<span>Signalements</span></span>
+                <span class="adm-nav-lien adm-nav-bientot" aria-disabled="true">{{ icone("bouclier") }}<span>Modération</span></span>
+                <span class="adm-nav-lien adm-nav-bientot" aria-disabled="true">{{ icone("cadenas") }}<span>Sécurité</span></span>
+                <span class="adm-nav-lien adm-nav-bientot" aria-disabled="true">{{ icone("cloche") }}<span>Annonces</span></span>
+                <span class="adm-nav-lien adm-nav-bientot" aria-disabled="true">{{ icone("reglages") }}<span>Réglages</span></span>
+            </nav>
+
+            <div class="adm-rail-pied">
+                <div class="adm-moi">
+                    <span class="adm-avatar" data-avatar="{{ membre.nom_utilisateur }}" aria-hidden="true"></span>
+                    <span class="adm-moi-textes">
+                        <span class="adm-moi-nom">{{ membre.nom_utilisateur }}</span>
+                        <span class="adm-moi-role">{{ "Propriétaire" if role == "proprietaire" else "Administrateur" }}</span>
+                    </span>
+                </div>
+                <div class="adm-rail-actions">
+                    <button id="adm-theme" class="adm-bouton adm-bouton-discret" type="button">Mode clair</button>
+                    <a class="adm-bouton adm-bouton-discret" href="/">Retour au site</a>
+                </div>
+            </div>
+        </aside>
+
+        <div class="adm-principal">
+            <header class="adm-haut">
+                <h1 id="adm-titre" class="adm-titre" tabindex="-1">Tableau de bord</h1>
+                <div class="adm-haut-droite">
+                    <span id="adm-direct" class="adm-direct" data-etat="connexion" role="status">
+                        <span class="adm-direct-point" aria-hidden="true"></span>
+                        <span id="adm-direct-texte">Connexion…</span>
+                    </span>
+                </div>
+            </header>
+
+            <main id="adm-contenu" class="adm-contenu" tabindex="-1" aria-live="polite" aria-busy="true">
+                <p class="adm-vide">Chargement…</p>
+            </main>
+        </div>
+    </div>
+
+    <div id="adm-bulle" class="adm-bulle" role="tooltip" hidden></div>
+</body>
+</html>

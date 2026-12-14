@@ -17,7 +17,7 @@ import java.util.Random;
  * et c'est Flask qui interroge ce serveur-ci (port 8081, sur ton ordinateur uniquement).
  *
  * Lancement (dans le dossier du projet) :
- *     java -Dfile.encoding=UTF-8 IdeeServeur.java
+ *     java "-Dfile.encoding=UTF-8" IdeeServeur.java
  *
  * Tests dans le navigateur :
  *     http://127.0.0.1:8081/api/idee

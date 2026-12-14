@@ -109,6 +109,11 @@
     </nav>
 
     <div class="panneau-pied">
+        <!-- La tour de contrôle : visible seulement pour un administrateur (voir entete.js). -->
+        <a id="lien-admin" class="panneau-lien" href="/admin" hidden>
+            <span class="panneau-lien-icone">{{ icone("boussole") }}</span>
+            <span class="panneau-lien-texte">Tour de contrôle</span>
+        </a>
         <button id="bouton-deconnexion" class="panneau-lien panneau-deconnexion" type="button" title="Se déconnecter" data-connecte hidden>
             <span class="panneau-lien-icone">{{ icone("deconnexion") }}</span>
             <span class="panneau-lien-texte">Déconnexion</span>
