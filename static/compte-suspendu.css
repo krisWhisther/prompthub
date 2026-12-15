@@ -1,0 +1,208 @@
+/* ============================================================
+   PromptHub - compte-suspendu.css
+   La page « Compte suspendu » / « Compte banni » (templates/compte_suspendu.html).
+   Les couleurs de base (fond, surface, texte...) viennent de style.css.
+   ============================================================ */
+
+.cs-page {
+    display: grid;
+    place-items: center;
+    padding: 1.5rem 1rem;
+}
+
+.cs-carte {
+    width: min(36rem, 100%);
+    padding: 2rem 1.75rem 1.5rem;
+    border: 1px solid var(--bordure);
+    border-top: 4px solid var(--erreur);
+    border-radius: var(--rayon);
+    background: var(--surface);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+    text-align: center;
+}
+
+.cs-avatar {
+    display: grid;
+    place-items: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    margin: 0 auto 1rem;
+    border-radius: 50%;
+    background: hsl(var(--teinte, 260) 55% 42%);
+    color: #ffffff;
+    font-size: 2.4rem;
+    font-weight: 700;
+    box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px var(--erreur);
+}
+
+.cs-avatar-neutre {
+    background: var(--surface-2);
+    color: var(--erreur);
+}
+
+.cs-titre {
+    margin: 0 0 0.25rem;
+    font-size: clamp(1.9rem, 6vw, 2.6rem);
+    line-height: 1.1;
+    color: var(--erreur);
+}
+
+.cs-qui {
+    margin: 0 0 1.25rem;
+    color: var(--texte-doux);
+    font-weight: 600;
+}
+
+.cs-texte {
+    margin: 0 0 0.9rem;
+}
+
+.cs-sous-titre {
+    margin: 0 0 0.5rem;
+    font-size: 1.15rem;
+}
+
+.cs-doux {
+    margin: 0 0 0.9rem;
+    color: var(--texte-doux);
+    font-size: 0.9rem;
+}
+
+.cs-details {
+    margin: 1.25rem 0;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--bordure);
+    border-radius: 14px;
+    background: var(--surface-2);
+    text-align: left;
+}
+
+.cs-details div + div {
+    margin-top: 0.75rem;
+}
+
+.cs-details dt {
+    margin: 0 0 0.15rem;
+    color: var(--texte-doux);
+    font-size: 0.85rem;
+}
+
+.cs-details dd {
+    margin: 0;
+}
+
+.cs-message {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.cs-examen {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--bordure);
+}
+
+.cs-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    margin: 0.75rem 0 0;
+}
+
+.cs-pied {
+    margin-top: 1.5rem;
+}
+
+.cs-bouton {
+    display: inline-block;
+    padding: 0.65rem 1.2rem;
+    border: 1px solid var(--bordure);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--texte);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.cs-bouton:hover:not(:disabled) {
+    border-color: var(--accent-clair);
+}
+
+.cs-bouton:focus-visible,
+.cs-formulaire textarea:focus-visible {
+    outline: 2px solid var(--accent-clair);
+    outline-offset: 2px;
+}
+
+.cs-bouton:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.cs-bouton-principal {
+    border-color: transparent;
+    background: var(--accent);
+    color: #ffffff;
+}
+
+.cs-bouton-discret {
+    background: transparent;
+}
+
+.cs-formulaire {
+    margin-top: 1rem;
+    text-align: left;
+}
+
+.cs-formulaire[hidden] {
+    display: none;
+}
+
+.cs-formulaire label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-weight: 600;
+}
+
+.cs-formulaire textarea {
+    width: 100%;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    background: var(--fond);
+    color: var(--texte);
+    font: inherit;
+    resize: vertical;
+}
+
+.cs-compteur {
+    margin: 0.3rem 0 0;
+    color: var(--texte-doux);
+    font-size: 0.85rem;
+}
+
+.cs-erreur {
+    min-height: 1.3em;
+    margin: 0.4rem 0 0;
+    color: var(--erreur);
+    font-size: 0.92rem;
+}
+
+.cs-reussite {
+    color: var(--succes);
+    font-weight: 600;
+}
+
+@media (max-width: 30rem) {
+    .cs-carte {
+        padding: 1.5rem 1rem 1.25rem;
+    }
+
+    .cs-actions .cs-bouton {
+        flex: 1 1 100%;
+        text-align: center;
+    }
+}

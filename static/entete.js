@@ -5,7 +5,7 @@
 //   3. page active + trait lumineux qui glisse      4. bascule clair / sombre (étiquettes)
 //   5. état de connexion (profil rond, icônes, panneau)
 //   6. pastille des notifications
-//   7. fenêtre « changer mon mot de passe »
+//   7. fenêtres chargées à la demande (changer mon mot de passe, avertissement)
 // ============================================================
 
 (function () {
@@ -349,10 +349,12 @@
             const etat = await reponse.json();
             etatSession = etat;
             afficherCompte(etat.nom_utilisateur, etat.est_admin);
-            // Après un code de réinitialisation (ou à la connexion suivante), on propose de
-            // choisir un nouveau mot de passe.
-            if (etat.nom_utilisateur && etat.proposer_mot_de_passe) {
-                ouvrirFenetreMotDePasse(etat.proposer_mot_de_passe, etat.ancien_requis);
+            if (etat.nom_utilisateur && etat.avertissement) {
+                // Un avertissement d'un administrateur passe avant tout : sa fenêtre ne se ferme
+                // qu'avec « J'ai compris ». Ensuite seulement, on propose de changer de mot de passe.
+                ouvrirFenetreAvertissement(etat.avertissement, proposerMotDePasse);
+            } else {
+                proposerMotDePasse();
             }
         } catch (erreur) {
             afficherCompte(null, false);
@@ -415,40 +417,61 @@
         afficherPastilleNotifications(0);
     });
 
-    // ---------- 7. Fenêtre « changer mon mot de passe » ----------
-    // Son code (fenetre-mot-de-passe.js) et son style (fenetre-mot-de-passe.css) ne sont chargés
-    // que quand la fenêtre doit s'ouvrir : les autres visites n'y paient rien.
-    let chargementFenetre = null;
+    // ---------- 7. Fenêtres chargées à la demande ----------
+    // « Changer mon mot de passe » et « Avertissement » : leur code (fenetre-....js) et leur style
+    // (fenetre-....css) ne sont chargés que quand la fenêtre doit s'ouvrir : les autres visites
+    // n'y paient rien.
+    const chargements = {};
 
-    function chargerFenetreMotDePasse() {
-        if (window.PromptHub && window.PromptHub.ouvrirFenetreMotDePasse) {
+    function chargerFenetre(nom, dejaChargee) {
+        if (dejaChargee()) {
             return Promise.resolve();
         }
-        if (chargementFenetre === null) {
-            chargementFenetre = new Promise(function (resoudre, rejeter) {
+        if (!chargements[nom]) {
+            chargements[nom] = new Promise(function (resoudre, rejeter) {
                 const feuille = document.createElement("link");
                 feuille.rel = "stylesheet";
-                feuille.href = "/static/fenetre-mot-de-passe.css";
+                feuille.href = "/static/" + nom + ".css";
                 document.head.appendChild(feuille);
                 const script = document.createElement("script");
-                script.src = "/static/fenetre-mot-de-passe.js";
+                script.src = "/static/" + nom + ".js";
                 script.onload = resoudre;
                 script.onerror = function () {
-                    chargementFenetre = null;
+                    chargements[nom] = null;
                     rejeter(new Error("Fenêtre indisponible"));
                 };
                 document.head.appendChild(script);
             });
         }
-        return chargementFenetre;
+        return chargements[nom];
     }
 
     function ouvrirFenetreMotDePasse(mode, ancienRequis) {
-        chargerFenetreMotDePasse().then(function () {
+        chargerFenetre("fenetre-mot-de-passe", function () {
+            return Boolean(window.PromptHub && window.PromptHub.ouvrirFenetreMotDePasse);
+        }).then(function () {
             window.PromptHub.ouvrirFenetreMotDePasse(mode, ancienRequis);
         }).catch(function () {
             // Pas grave : la fenêtre se proposera à nouveau sur la page suivante.
         });
+    }
+
+    // Après un code de réinitialisation (ou à la connexion suivante), on propose de choisir un
+    // nouveau mot de passe.
+    function proposerMotDePasse() {
+        if (etatSession && etatSession.nom_utilisateur && etatSession.proposer_mot_de_passe) {
+            ouvrirFenetreMotDePasse(etatSession.proposer_mot_de_passe, etatSession.ancien_requis);
+        }
+    }
+
+    // La fenêtre d'avertissement. `apres` est appelée quand la personne a cliqué « J'ai compris »
+    // (ou si la fenêtre n'a pas pu se charger : l'avertissement reviendra à la page suivante).
+    function ouvrirFenetreAvertissement(avertissement, apres) {
+        chargerFenetre("fenetre-avertissement", function () {
+            return Boolean(window.PromptHub && window.PromptHub.ouvrirFenetreAvertissement);
+        }).then(function () {
+            window.PromptHub.ouvrirFenetreAvertissement(avertissement, apres);
+        }).catch(apres);
     }
 
     // Un bouton marqué data-ouvrir-mot-de-passe (page Sécurité du compte) ouvre la même fenêtre.

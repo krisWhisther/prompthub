@@ -1,0 +1,172 @@
+/* ============================================================
+   PromptHub - fenetre-avertissement.css
+   La fenêtre « Avertissement » (voir fenetre-avertissement.js).
+   Chargée par entete.js seulement quand elle s'ouvre ; elle reprend les couleurs
+   du site (style.css), donc elle suit le thème clair ou sombre.
+   ============================================================ */
+
+/* Tant que la fenêtre est ouverte, la page derrière ne défile pas. */
+html.avert-ouverte {
+    overflow: hidden;
+}
+
+.avert-voile {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    overflow-y: auto;
+    background: rgba(5, 7, 12, 0.78);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: avert-voile-entree 0.2s ease-out;
+}
+
+.avert-voile[hidden] {
+    display: none;
+}
+
+.avert-fenetre {
+    width: min(30rem, 100%);
+    padding: 1.75rem 1.6rem 1.5rem;
+    border: 1px solid var(--bordure);
+    border-top: 4px solid #f5b74a;
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--texte);
+    text-align: center;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+    animation: avert-fenetre-entree 0.25s ease-out;
+}
+
+.avert-icone {
+    display: grid;
+    place-items: center;
+    width: 3.2rem;
+    height: 3.2rem;
+    margin: 0 auto 0.6rem;
+    border-radius: 50%;
+    background: rgba(245, 183, 74, 0.16);
+    color: #f5b74a;
+    font-size: 1.7rem;
+}
+
+.avert-fenetre h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.45rem;
+    letter-spacing: -0.01em;
+}
+
+.avert-intro {
+    margin: 0 0 1rem;
+    font-size: 0.95rem;
+}
+
+.avert-detail {
+    margin: 0 0 0.9rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--bordure);
+    border-radius: 14px;
+    background: var(--surface-2);
+    text-align: left;
+}
+
+.avert-etiquette {
+    margin: 0 0 0.1rem;
+    color: var(--texte-doux);
+    font-size: 0.82rem;
+}
+
+.avert-valeur {
+    margin: 0 0 0.7rem;
+}
+
+.avert-valeur:last-child {
+    margin-bottom: 0;
+}
+
+.avert-message {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.avert-date,
+.avert-suite {
+    margin: 0 0 0.6rem;
+    color: var(--texte-doux);
+    font-size: 0.86rem;
+}
+
+.avert-erreur {
+    min-height: 1.2em;
+    margin: 0 0 0.4rem;
+    color: var(--erreur);
+    font-size: 0.9rem;
+}
+
+.avert-bouton {
+    min-width: 12rem;
+    padding: 0.7rem 1.4rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.avert-bouton:hover:not(:disabled) {
+    filter: brightness(1.1);
+}
+
+.avert-bouton:focus-visible {
+    outline: 3px solid var(--accent-clair);
+    outline-offset: 3px;
+}
+
+.avert-bouton:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+@keyframes avert-voile-entree {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes avert-fenetre-entree {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (max-width: 30rem) {
+    .avert-fenetre {
+        padding: 1.4rem 1.1rem 1.2rem;
+    }
+
+    .avert-bouton {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .avert-voile,
+    .avert-fenetre {
+        animation: none;
+    }
+}

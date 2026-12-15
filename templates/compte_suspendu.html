@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <script>
+        // Avant même l'affichage : reprend le thème choisi (même clé que CLE_THEME dans
+        // script.js) pour éviter un flash de la mauvaise couleur.
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem("prompthub-theme") === "light" ? "light" : "dark";
+        } catch (erreur) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Page personnelle : jamais dans un moteur de recherche. -->
+    <meta name="robots" content="noindex, nofollow">
+    <title>{% if bloque %}Inscription impossible{% elif bannissement %}Compte banni{% else %}Compte suspendu{% endif %} — PromptHub</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='compte-suspendu.css') }}">
+    <script src="{{ url_for('static', filename='compte-suspendu.js') }}" defer></script>
+</head>
+<body class="cs-page">
+
+    <main id="cs" class="cs-carte" data-jusqu="{{ jusqu or '' }}" data-bloque="{{ 'oui' if bloque else 'non' }}">
+
+        {% if bloque %}
+
+        <span class="cs-avatar cs-avatar-neutre" aria-hidden="true">!</span>
+        <h1 class="cs-titre">Inscription impossible</h1>
+        <p class="cs-texte">Cette adresse e-mail ou ce compte de réseau social ne peut pas être utilisé pour créer un compte PromptHub : il a été banni pour non-respect des règles du site.</p>
+        <p class="cs-actions"><a class="cs-bouton cs-bouton-discret" href="/">Retour à l'accueil</a></p>
+
+        {% else %}
+
+        <span class="cs-avatar" style="--teinte: {{ teinte }};" aria-hidden="true">{{ initiale }}</span>
+        <h1 class="cs-titre">{% if bannissement %}Compte banni{% else %}Compte suspendu !{% endif %}</h1>
+        <p class="cs-qui">{{ nom }}</p>
+
+        <p class="cs-texte">
+            Ton compte a été {% if bannissement %}banni{% else %}suspendu{% endif %} le
+            <time datetime="{{ depuis }}">{{ depuis_texte }}</time>
+            pour non-respect des règles du site.
+        </p>
+        {% if bannissement %}
+        <p class="cs-texte">Cette décision est définitive : tu ne peux plus utiliser ce compte, ni accéder au site ou à ses fonctionnalités.</p>
+        {% else %}
+        <p class="cs-texte">
+            Pendant la suspension, tu ne peux pas accéder au site ni à ses fonctionnalités.
+            {% if jusqu %}
+            Elle prend fin le <time datetime="{{ jusqu }}">{{ jusqu_texte }}</time>.
+            {% else %}
+            La durée de cette suspension est indéterminée.
+            {% endif %}
+        </p>
+        {% endif %}
+
+        <dl class="cs-details">
+            <div>
+                <dt>Motif</dt>
+                <dd>{{ motif }}</dd>
+            </div>
+            <div>
+                <dt>Message de l'équipe</dt>
+                <dd class="cs-message">{{ message }}</dd>
+            </div>
+        </dl>
+
+        {% if not bannissement %}
+        <section class="cs-examen" aria-labelledby="cs-examen-titre">
+            {% if examen.statut == "attente" %}
+            <h2 id="cs-examen-titre" class="cs-sous-titre">Examen en cours</h2>
+            <p class="cs-texte">Ta demande est en cours d'examen. Reviens sur cette page plus tard : la réponse s'y affichera, et ton compte s'ouvrira dès que la suspension sera levée.</p>
+            {% else %}
+            {% if examen.statut == "refuse" %}
+            <h2 id="cs-examen-titre" class="cs-sous-titre">Ta demande a été examinée</h2>
+            <p class="cs-texte cs-message">{{ examen.reponse }}</p>
+            {% if not examen.peut_demander and examen.reessayer_le %}
+            <p class="cs-doux">Tu pourras faire une nouvelle demande à partir du <time datetime="{{ examen.reessayer_le }}">{{ examen.reessayer_le }}</time>.</p>
+            {% endif %}
+            {% else %}
+            <h2 id="cs-examen-titre" class="cs-sous-titre">Une erreur ?</h2>
+            <p class="cs-texte">Si tu penses que cette suspension est injuste, tu peux demander que ton cas soit examiné.</p>
+            {% endif %}
+            {% if examen.peut_demander %}
+            <p class="cs-actions"><button id="cs-ouvrir-examen" class="cs-bouton cs-bouton-principal" type="button" aria-expanded="false" aria-controls="cs-formulaire">Demander un examen</button></p>
+            <form id="cs-formulaire" class="cs-formulaire" hidden data-min="{{ longueur_examen[0] }}" data-max="{{ longueur_examen[1] }}">
+                <label for="cs-texte-examen">Explique ta situation à l'équipe</label>
+                <textarea id="cs-texte-examen" name="message" rows="5" maxlength="{{ longueur_examen[1] }}" required></textarea>
+                <p class="cs-compteur"><span id="cs-compte">0</span> / {{ longueur_examen[1] }} caractères (au moins {{ longueur_examen[0] }})</p>
+                <p id="cs-erreur" class="cs-erreur" role="alert"></p>
+                <p class="cs-actions">
+                    <button id="cs-envoyer" class="cs-bouton cs-bouton-principal" type="submit">Envoyer ma demande</button>
+                    <button id="cs-annuler" class="cs-bouton cs-bouton-discret" type="button">Annuler</button>
+                </p>
+            </form>
+            {% endif %}
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <p class="cs-actions cs-pied"><button id="cs-deconnexion" class="cs-bouton cs-bouton-discret" type="button">Se déconnecter</button></p>
+
+        {% endif %}
+
+    </main>
+
+</body>
+</html>

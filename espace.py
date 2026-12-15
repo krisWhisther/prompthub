@@ -821,8 +821,9 @@ def supprimer_video(video_id):
 # 8. Les notifications
 # ============================================================
 # Elles sont déduites de ce qui existe déjà : un commentaire, une note ou un favori
-# laissé par un autre membre sur l'un de tes prompts. Rien à enregistrer à chaque
-# événement ; seule la date de dernière lecture est gardée (table notifications_lues).
+# laissé par un autre membre sur l'un de tes prompts, ou une sanction reçue (voir
+# sanctions.py). Rien à enregistrer à chaque événement ; seule la date de dernière
+# lecture est gardée (table notifications_lues).
 # Les invitations d'amis viendront s'ajouter ici le moment venu.
 REQUETE_NOTIFICATIONS = """
     SELECT 'commentaire' AS type, c.cree_le AS date, u.nom_utilisateur AS acteur,
@@ -843,6 +844,10 @@ REQUETE_NOTIFICATIONS = """
     JOIN prompts p ON p.id = n.prompt_id
     JOIN utilisateurs u ON u.id = n.utilisateur_id
     WHERE p.auteur_id = :moi AND n.utilisateur_id != :moi
+    UNION ALL
+    SELECT 'sanction', REPLACE(REPLACE(s.cree_le, 'T', ' '), 'Z', ''), 'PromptHub', s.id, s.motif, s.type
+    FROM sanctions s
+    WHERE s.utilisateur_id = :moi
     ORDER BY date DESC
     LIMIT 100
 """

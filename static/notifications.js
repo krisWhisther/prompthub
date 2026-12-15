@@ -31,7 +31,7 @@
         seulementNonLues: false
     };
 
-    const ICONES = { commentaire: "💬", favori: "♥", note: "★", bienvenue: "✦" };
+    const ICONES = { commentaire: "💬", favori: "♥", note: "★", bienvenue: "✦", sanction: "⚠" };
 
     // ---------- Texte d'une notification ----------
     function etoiles(nombre) {
@@ -50,6 +50,14 @@
         if (notification.type === "note") {
             return [acteur, " a noté ton prompt ", titre, " : ", etoiles(Number(notification.extrait))];
         }
+        if (notification.type === "sanction") {
+            const debuts = {
+                avertissement: "Tu as reçu un avertissement : ",
+                suspension: "Ton compte a été suspendu : ",
+                bannissement: "Ton compte a été banni : "
+            };
+            return [debuts[notification.extrait] || "Une sanction touche ton compte : ", titre];
+        }
         return ["Bienvenue sur PromptHub ! Publie ton premier prompt ou découvre la bibliothèque."];
     }
 
@@ -61,7 +69,7 @@
             el("p", { className: "notif-date" }, dateRelative(notification.date)));
 
         return el("li", {},
-            el("a", { className: "notif" + (notification.nouvelle ? " nouvelle" : ""), href: "/bibliotheque" },
+            el("a", { className: "notif" + (notification.nouvelle ? " nouvelle" : ""), href: notification.type === "sanction" ? "/notifications" : "/bibliotheque" },
                 el("span", { className: "notif-avatar" }, avatar(notification.acteur), type),
                 corps));
     }

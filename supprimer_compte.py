@@ -19,6 +19,9 @@ Règles :
     depuis la bibliothèque, en tant qu'admin) ;
   - ses conversations privées sont supprimées avec leurs messages (à deux, elles n'ont plus
     de sens) ; il quitte ses groupes et ses messages de groupe sont supprimés ;
+  - ses sanctions (voir sanctions.py) restent dans l'historique, avec son pseudo mais sans
+    numéro de compte, et ses demandes d'examen sont supprimées : un compte supprimé en dernier
+    libère son numéro, et le prochain inscrit ne doit pas hériter de ses sanctions ;
   - un compte administrateur ne peut pas être supprimé avec cet outil ;
   - un compte qui est le seul administrateur d'un groupe encore actif ne peut pas non plus
     être supprimé : désigne d'abord un autre administrateur dans ce groupe.
@@ -142,6 +145,16 @@ def supprimer(base, utilisateur_id, tables):
     for table in TABLES_DU_MEMBRE:
         if table in tables:
             base.execute(f"DELETE FROM {table} WHERE utilisateur_id = ?", (utilisateur_id,))
+            
+    # Ses sanctions restent lisibles (son pseudo y est copié) mais ne sont plus rattachées à son
+    # numéro, qui peut être réattribué à un futur inscrit. Pareil pour le journal de la tour de contrôle.
+    if "sanctions" in tables:
+        base.execute("UPDATE sanctions SET utilisateur_id = NULL WHERE utilisateur_id = ?", (utilisateur_id,))
+    if "examens" in tables:
+        base.execute("DELETE FROM examens WHERE utilisateur_id = ?", (utilisateur_id,))
+    if "journal_activite" in tables:
+        base.execute("UPDATE journal_activite SET utilisateur_id = NULL WHERE utilisateur_id = ?", (utilisateur_id,))
+        base.execute("UPDATE journal_activite SET cible_id = NULL WHERE cible_type = 'membre' AND cible_id = ?", (utilisateur_id,))
 
     # Ses prompts restent, sans auteur.
     base.execute("UPDATE prompts SET auteur_id = NULL WHERE auteur_id = ?", (utilisateur_id,))

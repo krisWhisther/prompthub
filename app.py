@@ -26,6 +26,7 @@ from messagerie import installer_messagerie
 from espace import enregistrer_espace
 from generateur import enregistrer_generateur
 from admin import enregistrer_admin
+from sanctions import avertissement_en_attente, enregistrer_sanctions, inscription_interdite
 
 DOSSIER = Path(__file__).resolve().parent
 CHEMIN_BASE = DOSSIER / "prompthub.db"
@@ -669,6 +670,32 @@ def envoyer_email_reinitialisation(email, nom_utilisateur, lien, code=None):
     return True
 
 
+def envoyer_email_sanction(email, sujet, texte):
+    """Prévient un membre par e-mail d'une sanction (avertissement, suspension, bannissement,
+    levée). Appelée par sanctions.py. Sans email_config.json, le message s'affiche dans la
+    console du serveur, comme pour la réinitialisation du mot de passe.
+
+    Renvoie True si l'e-mail est parti (ou affiché dans la console), False s'il a échoué."""
+    if not CONFIG_EMAIL.get("serveur") or not CONFIG_EMAIL.get("adresse") or not CONFIG_EMAIL.get("mot_de_passe"):
+        print(f"[PromptHub] Aucun e-mail configuré (voir le README). Message pour <{email}> : {sujet}")
+        print(texte)
+        return True
+
+    message = EmailMessage()
+    message["Subject"] = sujet
+    message["From"] = CONFIG_EMAIL["adresse"]
+    message["To"] = email
+    message.set_content(texte)
+    try:
+        with smtplib.SMTP_SSL(CONFIG_EMAIL["serveur"], CONFIG_EMAIL.get("port", 465), timeout=15) as serveur:
+            serveur.login(CONFIG_EMAIL["adresse"], CONFIG_EMAIL["mot_de_passe"])
+            serveur.send_message(message)
+    except OSError as erreur:
+        print(f"[PromptHub] Envoi de l'e-mail de sanction impossible : {erreur}")
+        return False
+    return True
+
+
 # ---------- Vérification de l'e-mail (inscription) ----------
 DUREE_CODE_VERIFICATION = timedelta(minutes=30)
 
@@ -1147,6 +1174,9 @@ def retour_connexion_sociale(fournisseur):
     ).fetchone()
 
     if ligne is None:
+        # Un compte de réseau social banni ne peut pas se recréer un compte (voir sanctions.py).
+        if inscription_interdite(fournisseur=fournisseur, identifiant_externe=identifiant_externe):
+            return redirect("/compte-bloque")
         nom = nom_utilisateur_unique(nom_utilisateur_depuis_profil(nom_affiche), db)
         curseur = db.execute(
             "INSERT INTO utilisateurs (nom_utilisateur, fournisseur, identifiant_externe) VALUES (?, ?, ?)",
@@ -1546,6 +1576,10 @@ def inscription():
 
     if not essai_permis("inscription-ip:" + adresse_ip(), LIMITE_INSCRIPTION_IP):
         return jsonify({"erreur": MESSAGE_TROP_D_ESSAIS}), 429
+    
+    # Une adresse bannie ne peut plus créer de compte (voir sanctions.py).
+    if inscription_interdite(email=email):
+        return jsonify({"erreur": "Cette adresse e-mail ne peut pas être utilisée pour créer un compte."}), 403
 
     db = get_db()
     existant = db.execute(
@@ -1979,6 +2013,8 @@ def info_session():
                 "est_admin": bool(session.get("est_admin")),
                 "proposer_mot_de_passe": session.get("proposer_mdp"),
                 "ancien_requis": not session.get("mdp_libre"),
+                # Un avertissement pas encore lu : entete.js ouvre la fenêtre « J'ai compris ».
+                "avertissement": avertissement_en_attente(session["utilisateur_id"]),
             }
         )
     return jsonify({"id": None, "nom_utilisateur": None, "est_admin": False})
@@ -2061,6 +2097,8 @@ enregistrer_espace(app)
 enregistrer_generateur(app)
 # La tour de contrôle (page /admin, journal d'activité) vit dans admin.py.
 enregistrer_admin(app, EMAILS_ADMIN, URL_SERVEUR_IDEES)
+# Les sanctions (avertir, suspendre, bannir...) vivent dans sanctions.py.
+enregistrer_sanctions(app, envoyer_email_sanction)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5050)

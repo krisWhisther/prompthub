@@ -1,0 +1,347 @@
+/* ============================================================
+   PromptHub - admin-moderation.css
+   Les sanctions dans la tour de contrôle (voir admin-moderation.js) :
+   1. Boutons   2. Panneau de la fiche   3. File des examens et liste des membres
+   4. Fenêtre de confirmation   5. Pastille du menu   6. Téléphone
+   Les couleurs viennent de style.css et de admin.css (donc du thème clair ou sombre).
+   ============================================================ */
+
+/* ---------- 1. Boutons ---------- */
+/* Une action qui ne se rattrape pas (bannir, supprimer, refuser) : bordure et texte rouges. */
+.adm-bouton-danger {
+    border-color: var(--erreur);
+    color: var(--erreur);
+    background: var(--adm-erreur-fond);
+}
+
+.adm-bouton-danger:hover:not(:disabled) {
+    background: transparent;
+}
+
+/* Bouton principal d'une fenêtre : texte blanc, lisible aussi en thème clair. */
+dialog.adm-fenetre .adm-bouton:not(.adm-bouton-discret):not(.adm-bouton-danger) {
+    color: #ffffff;
+}
+
+dialog.adm-fenetre .adm-bouton-danger:not(.adm-bouton-discret) {
+    border-color: #c0263d;
+    background: #c0263d;
+    color: #ffffff;
+}
+
+dialog.adm-fenetre .adm-bouton-danger:hover:not(:disabled) {
+    background: #a81f34;
+}
+
+/* ---------- 2. Panneau de la fiche ---------- */
+.adm-moderation {
+    display: grid;
+    gap: 0.85rem;
+}
+
+.adm-moderation .adm-panneau-tete {
+    margin-bottom: 0;
+}
+
+.adm-mod-statut,
+.adm-mod-retour,
+.adm-mod-note {
+    margin: 0;
+}
+
+.adm-mod-statut .adm-badge {
+    margin-right: 0.3rem;
+}
+
+.adm-mod-retour {
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--succes);
+    border-radius: 10px;
+    background: var(--adm-succes-fond);
+}
+
+.adm-mod-retour[hidden] {
+    display: none;
+}
+
+.adm-mod-note {
+    padding: 0.6rem 0.8rem;
+    border-left: 3px solid var(--adm-attention);
+    border-radius: 0 10px 10px 0;
+    background: var(--adm-attention-fond);
+    font-size: 0.9rem;
+}
+
+.adm-mod-boutons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.adm-mod-sous-titre {
+    margin: 0 0 0.5rem;
+    font-size: 0.88rem;
+    font-weight: 650;
+    color: var(--texte-doux);
+}
+
+.adm-mod-liste {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.adm-mod-element {
+    display: grid;
+    gap: 0.4rem;
+    min-width: 0;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    background: var(--surface-2);
+}
+
+.adm-mod-element[data-active="true"],
+.adm-mod-element[data-statut="attente"] {
+    border-color: var(--adm-attention);
+}
+
+.adm-mod-element p {
+    margin: 0;
+}
+
+.adm-mod-element-tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.5rem;
+}
+
+/* Le texte écrit par un membre ou par un administrateur : on garde ses retours à la ligne. */
+.adm-mod-texte {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- 3. File des examens et liste des membres ---------- */
+.adm-file-examens .adm-mod-element {
+    padding: 0;
+    overflow: hidden;
+}
+
+.adm-file-ligne {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: center;
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    color: var(--texte);
+    background: none;
+    cursor: pointer;
+}
+
+.adm-file-ligne:hover {
+    background: var(--adm-serie-fond);
+}
+
+.adm-file-textes {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.adm-file-extrait {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+    color: var(--texte-doux);
+    font-size: 0.88rem;
+}
+
+/* Sous le pseudo, jamais dedans : le pseudo est coupé par des points de suspension s'il est long. */
+.adm-membre-etats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.2rem;
+}
+
+.adm-membre-etats:empty {
+    display: none;
+}
+
+.adm-fiche-etat {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.adm-fiche-etat:empty {
+    display: none;
+}
+
+/* ---------- 4. Fenêtre de confirmation ---------- */
+dialog.adm-fenetre {
+    width: min(32rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 1px solid var(--bordure);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--texte);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+    overflow: auto;
+}
+
+dialog.adm-fenetre::backdrop {
+    background: rgba(5, 7, 12, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.adm-fenetre-corps {
+    display: grid;
+    gap: 0.9rem;
+    padding: 1.25rem 1.35rem 1.2rem;
+}
+
+.adm-fenetre-titre {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.adm-fenetre-intro {
+    color: var(--texte-doux);
+    font-size: 0.92rem;
+}
+
+.adm-fenetre-intro p {
+    margin: 0 0 0.5rem;
+}
+
+.adm-fenetre-intro p:last-child {
+    margin-bottom: 0;
+}
+
+.adm-fenetre-ligne {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.adm-fenetre-ligne label {
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+dialog.adm-fenetre .adm-champ {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.adm-fenetre-texte {
+    min-height: 6rem;
+    resize: vertical;
+    font-family: inherit;
+}
+
+.adm-fenetre-sous {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.8rem;
+}
+
+.adm-fenetre-compteur {
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+.adm-fenetre-erreur {
+    margin: 0;
+    color: var(--erreur);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.adm-fenetre-erreur:empty {
+    display: none;
+}
+
+.adm-fenetre-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.6rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    dialog.adm-fenetre[open] {
+        animation: adm-fenetre-entree 0.18s ease-out;
+    }
+
+    @keyframes adm-fenetre-entree {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+}
+
+/* ---------- 5. Pastille du menu ---------- */
+.adm-nav-compteur {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    margin-left: auto;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: var(--adm-attention);
+    color: #1a1300;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.adm-nav-compteur[hidden] {
+    display: none;
+}
+
+:root[data-theme="light"] .adm-nav-compteur {
+    color: #ffffff;
+}
+
+/* ---------- 6. Téléphone ---------- */
+@media (max-width: 560px) {
+    .adm-mod-boutons .adm-bouton {
+        flex: 1 1 auto;
+    }
+
+    .adm-file-ligne {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .adm-file-ligne > .adm-lien {
+        display: none;
+    }
+
+    .adm-fenetre-actions .adm-bouton {
+        flex: 1 1 auto;
+    }
+}

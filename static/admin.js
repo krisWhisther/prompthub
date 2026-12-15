@@ -191,6 +191,16 @@
         ]));
     }
 
+    // Les petits outils prêtés à admin-moderation.js (chargé juste après ce fichier).
+    window.PromptHubAdmin = {
+        el: el,
+        ajouter: ajouter,
+        vider: vider,
+        ilYa: ilYa,
+        dateComplete: dateComplete,
+        avatar: avatar
+    };
+
     // ============================================================
     // 1. Vocabulaire
     // ============================================================
@@ -1507,7 +1517,7 @@
 
         function ligneMembre(membre) {
             const reseau = membre.fournisseur ? "via " + membre.fournisseur : membre.email || "sans e-mail";
-            return el("button", { classe: "adm-ligne-membre", type: "button", onclick: function () { allerMembre(membre.id); } }, [
+            return el("button", { classe: "adm-ligne-membre", type: "button", "data-membre": membre.id, onclick: function () { allerMembre(membre.id); } }, [
                 el("span", { classe: "adm-membre-nom" }, [
                     avatar(membre.nom_utilisateur),
                     el("span", null, [
@@ -1540,6 +1550,10 @@
                 reponse.membres.forEach(function (membre) {
                     ajouter(corps, ligneMembre(membre));
                 });
+                if (window.ModerationAdmin) {
+                    // Pastilles « Suspendu / Banni / Examen demandé » et file des demandes d'examen.
+                    window.ModerationAdmin.surLaListe(contenu, corps, allerMembre);
+                }
                 const pages = Math.max(1, Math.ceil(reponse.total / reponse.par_page));
                 vider(pagination);
                 if (pages > 1) {
@@ -1659,7 +1673,7 @@
                             cellule("Conversations", c.conversations_privees + c.groupes, c.conversations_privees + " privées · " + c.groupes + " groupes")
                         ])
                     ]),
-                    el("div", { classe: "adm-attente" }, "Avertir, suspendre, bannir, supprimer le compte, nommer ou retirer un administrateur : ces actions arrivent à la prochaine étape."),
+                    el("div", { classe: "adm-moderation-place" }),
                     el("div", { classe: "adm-grille" }, [
                         el("section", { classe: "adm-panneau" }, [
                             el("div", { classe: "adm-panneau-tete" }, el("h2", { classe: "adm-panneau-titre" }, "Prompts récents")),
@@ -1686,6 +1700,12 @@
                         c.evenements > fiche.evenements.length ? el("p", null, el("a", { classe: "adm-lien", href: "#/journal?membre=" + membre.id }, "Tout voir dans le journal")) : null
                     ])
                 ]);
+                if (window.ModerationAdmin) {
+                    // Le panneau « Modération » (admin-moderation.js) s'installe dans la place vide ci-dessus.
+                    window.ModerationAdmin.surLaFiche(membre, charger);
+                } else {
+                    ajouter(contenu.querySelector(".adm-moderation-place"), el("div", { classe: "adm-attente" }, "Le panneau « Modération » n'est pas chargé : vérifie que static/admin-moderation.js existe."));
+                }
                 prete();
             } catch (erreur) {
                 if (!actif) {

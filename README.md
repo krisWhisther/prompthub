@@ -13,6 +13,7 @@ Le projet est écrit en **Python (Flask)** avec une base **SQLite**, et du HTML,
 - **Espace personnel** : profil, « à propos de moi », vidéos, favoris, notifications.
 - **Administrateur** : modifier ou supprimer n'importe quel prompt ou commentaire.
 - **Tour de contrôle** (page `/admin`, réservée aux administrateurs) : tableau de bord, activité du site en direct, journal de tout ce qui s'y fait (qui, quoi, quand), liste et fiche des membres.
+- **Sanctions** (depuis la fiche d'un membre, dans la tour de contrôle) : avertissement, suspension, bannissement, demande d'examen d'une suspension, nomination d'administrateurs, suppression d'un compte.
 
 ## Installation
 
@@ -75,7 +76,7 @@ Sans `email_config.json`, le site fonctionne quand même : les codes et les lien
 
 Un compte devient administrateur quand son adresse figure dans cette liste **et** qu'il a confirmé cette adresse avec le code reçu par e-mail. Redémarre le serveur après avoir modifié le fichier.
 
-Les comptes de cette liste sont les **propriétaires** du site : la tour de contrôle les affiche comme « Propriétaire ». Les autres administrateurs (qu'on pourra nommer depuis la tour de contrôle, prochaine étape) sont de simples « Administrateurs ».
+Les comptes de cette liste sont les **propriétaires** du site : la tour de contrôle les affiche comme « Propriétaire ». Les autres administrateurs, nommés par un propriétaire depuis la fiche d'un membre, sont de simples « Administrateurs ».
 
 ### `email_config.json`
 
@@ -129,13 +130,37 @@ Connecté avec un compte administrateur, ouvre le menu (la grille en haut à dro
 | Tableau de bord | Les chiffres clés, les courbes (inscriptions, activité, visiteurs, membres actifs, heures de pointe), les prompts et membres les plus actifs, la sécurité et l'état du serveur. |
 | En direct | Chaque action qui se passe sur le site, à l'instant où elle se passe, et les membres en ligne. |
 | Journal | Tout l'historique, avec des filtres (type, gravité, membre, adresse IP, dates, recherche). |
-| Membres | La liste des comptes et la fiche de chacun (chiffres, adresses IP, dernières actions). |
+| Membres | La liste des comptes, les demandes d'examen à traiter, et la fiche de chacun (chiffres, adresses IP, dernières actions, sanctions). |
 
 **Vie privée** : le journal garde *qui a fait quoi et quand*, jamais le contenu des messages privés (on voit seulement « message envoyé » dans telle conversation), jamais un mot de passe ni un code. Les adresses e-mail des connexions échouées sont masquées (`a***@exemple.com`). Les actions d'un administrateur sur le contenu d'un autre membre sont signalées dans la catégorie « Administration ».
 
 **Conservation** : les événements sont gardés 12 mois (sauf les actions d'administration, gardées sans limite), les adresses IP 90 jours, les visites 90 jours. Le nettoyage est automatique.
 
 Les tables du journal se créent toutes seules au premier lancement : il n'y a rien à installer.
+
+## Les sanctions : avertir, suspendre, bannir
+
+Dans la tour de contrôle, ouvre la vue « Membres » puis la fiche d'un membre : le panneau « Modération » propose les actions auxquelles tu as droit.
+
+| Action | Ce qui se passe | Qui peut |
+| --- | --- | --- |
+| Avertir | Une fenêtre s'ouvre à la prochaine visite du membre ; elle ne se ferme qu'avec « J'ai compris ». Il reçoit aussi une notification et un e-mail. | Propriétaire et administrateurs |
+| Suspendre (24 heures, 7 jours, 30 jours ou sans date de fin) | Le membre ne peut plus rien faire sur le site. Après sa connexion, il arrive sur la page « Compte suspendu ! » (motif, message, bouton « Demander un examen »). Ses connexions en direct sont coupées. | Propriétaire et administrateurs |
+| Bannir | Comme une suspension sans fin, sans demande d'examen possible. Son adresse e-mail (avec ses variantes `+quelquechose`, et les points d'une adresse Gmail) et son compte de réseau social ne peuvent plus servir à créer un compte. | Propriétaire |
+| Lever une sanction | La suspension ou le bannissement s'arrête tout de suite. | Propriétaire et administrateurs (suspension) ; propriétaire seul (bannissement) |
+| Nommer ou retirer un administrateur | Donne ou retire l'accès à la tour de contrôle. | Propriétaire |
+| Supprimer le compte | Efface le compte et ses données (comme `supprimer_compte.py`) ; il faut retaper le pseudo. | Propriétaire |
+
+Les règles :
+
+- Personne ne peut agir sur son propre compte ni sur celui du propriétaire. Un administrateur nommé ne peut agir que sur des membres ordinaires.
+- Suspendre, bannir, lever, nommer, retirer, supprimer et accepter un examen demandent de **retaper ton mot de passe PromptHub** (5 erreurs en 15 minutes bloquent ces actions un moment). Avertir ne le demande pas. Un compte créé avec un réseau social n'a pas de mot de passe PromptHub : il ne peut donc qu'avertir ou refuser une demande d'examen.
+- Le membre suspendu peut écrire une demande d'examen (10 à 1000 caractères), une à la fois. Si elle est refusée, il peut en refaire une après 24 heures ; si elle est acceptée, la suspension est levée. Les demandes à traiter s'affichent en haut de la liste des membres, avec une pastille sur « Membres » dans le menu.
+- Chaque action est notée dans le journal (catégorie « Administration », gardée sans limite). Sans `email_config.json`, les e-mails envoyés aux membres s'affichent dans le terminal du serveur.
+- Les adresses bannies ne sont pas gardées en clair, seulement une empreinte calculée avec la clé `secret_key.txt` : ne change pas ce fichier, sinon les bannissements existants ne bloqueraient plus les inscriptions.
+- Quand un compte est supprimé, ses sanctions restent dans la base avec son pseudo (sans son numéro de compte) ; ses demandes d'examen sont effacées.
+
+Les tables (`sanctions`, `examens`, `identites_bloquees`) se créent toutes seules au premier lancement.
 
 ## Mot de passe oublié : un code ou un lien
 
@@ -160,7 +185,7 @@ Sans `email_config.json`, le code et le lien s'affichent dans le terminal du ser
 python supprimer_compte.py PSEUDO_OU_EMAIL
 ```
 
-L'outil montre ce qui va être supprimé, demande de taper `OUI`, fait une copie de sécurité de la base (`sauvegarde_AAAAMMJJ-HHMMSS.db`) puis supprime le compte et ses données. Les prompts écrits par ce compte sont conservés, sans auteur. Un compte administrateur ne peut pas être supprimé avec cet outil. Arrête le serveur avant de le lancer.
+L'outil montre ce qui va être supprimé, demande de taper `OUI`, fait une copie de sécurité de la base (`sauvegarde_AAAAMMJJ-HHMMSS.db`) puis supprime le compte et ses données. Les prompts écrits par ce compte sont conservés, sans auteur. Ses sanctions restent dans l'historique, sans son numéro de compte. Un compte administrateur ne peut pas être supprimé avec cet outil. Arrête le serveur avant de le lancer. (Le propriétaire peut aussi supprimer un membre depuis sa fiche dans la tour de contrôle.)
 
 ### Changer un mot de passe (secours)
 
@@ -182,6 +207,7 @@ Tout le contenu du site est dans le fichier `prompthub.db`. Serveur arrêté, co
 | `messagerie.py` | La messagerie (conversations, WebSocket, images). |
 | `espace.py` | L'espace personnel, le menu latéral, les notifications. |
 | `admin.py` | La tour de contrôle : journal d'activité, tableau de bord, direct, liste des membres. |
+| `sanctions.py` | Les sanctions : avertissements, suspensions, bannissements, demandes d'examen, pages « Compte suspendu » et « Compte banni ». |
 | `generateur.py`, `generateur_donnees.py` | Le générateur de prompts : la logique, puis le vocabulaire et les modèles de phrases. |
 | `schema.sql` | La structure de la base de données. |
 | `prompts_depart.sql` | Les prompts ajoutés à la création d'une base neuve. |
