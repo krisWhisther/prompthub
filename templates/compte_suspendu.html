@@ -67,6 +67,12 @@
         </dl>
 
         {% if not bannissement %}
+        {% if sanction_id %}
+        <p class="cs-actions">
+            <a class="cs-bouton cs-bouton-discret" href="/tableau-de-bord/sanction/{{ sanction_id }}">Voir les détails de ma suspension</a>
+            <a class="cs-bouton cs-bouton-discret" href="/regles">Lire les règles</a>
+        </p>
+        {% endif %}
         <section class="cs-examen" aria-labelledby="cs-examen-titre">
             {% if examen.statut == "attente" %}
             <h2 id="cs-examen-titre" class="cs-sous-titre">Examen en cours</h2>

@@ -1,0 +1,29 @@
+{% extends "tb_base.html" %}
+{% from "_tb_composants.html" import ic, ligne, date with context %}
+{# Les questions fréquentes d'une règle, suivies des questions communes à toutes les règles. #}
+{% set retour_url = "/regles/" ~ cle %}
+{% set retour_texte = "Retour à la règle" %}
+{% set sans_profil = true %}
+{% block titre %}Questions sur {{ regle.titre }}{% endblock %}
+{% block entete %}Questions et réponses{% endblock %}
+
+{% block contenu %}
+<article class="tb-regle">
+    <p class="tb-surtitre">{{ regle.categorie }}</p>
+    <h2 class="tb-titre-page">{{ regle.titre }}</h2>
+
+    <div class="tb-faq">
+        {% for question, reponse in questions %}
+        <details>
+            <summary>{{ question }}</summary>
+            <p>{{ reponse }}</p>
+        </details>
+        {% endfor %}
+    </div>
+
+    <div class="tb-liste">
+        {{ ligne("/regles/" ~ cle, "livre-ouvert", "Voir la règle", regle.titre) }}
+        {{ ligne("/espace/aide", "aide", "Pages d'aide", "Le centre d'aide de PromptHub") }}
+    </div>
+</article>
+{% endblock %}

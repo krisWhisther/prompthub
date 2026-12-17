@@ -1,0 +1,1098 @@
+/* ============================================================
+   PromptHub - tableau-bord.css
+   Le tableau de bord du membre (templates/tb_*.html) et les pages de règles (templates/regle*.html).
+   Les couleurs de base (fond, surface, texte, accent...) viennent de style.css et suivent le thème.
+   Orange = attention (--tb-attention), vert = en règle (--succes), rouge = interdit (--erreur).
+   ============================================================ */
+
+.tb {
+    --tb-attention: #e5a21c;
+    --tb-trait: color-mix(in srgb, var(--accent-clair) 18%, var(--bordure));
+    --tb-carte: color-mix(in srgb, var(--surface) 92%, transparent);
+    padding-bottom: 5rem;
+}
+
+:root[data-theme="light"] .tb {
+    --tb-attention: #a86a00;
+}
+
+/* ---------- 1. La barre du haut de page : retour, titre, profil ---------- */
+.tb-barre {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.tb-barre-titre {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.tb-retour,
+.tb-barre-profil {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--tb-trait);
+    border-radius: 50%;
+    background: var(--tb-carte);
+    color: var(--texte);
+}
+
+.tb-retour:hover,
+.tb-barre-profil:hover {
+    border-color: var(--accent-clair);
+}
+
+.tb-ic {
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.tb a:focus-visible,
+.tb button:focus-visible,
+.tb summary:focus-visible,
+.tb-fenetre button:focus-visible,
+.tb-fenetre textarea:focus-visible,
+.tb-fenetre input:focus-visible + .tb-note-chiffre {
+    outline: 2px solid var(--accent-clair);
+    outline-offset: 2px;
+}
+
+/* Un membre suspendu n'a pas la bande complète du site. */
+.tb-bandeau {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: min(760px, 100% - 2rem);
+    margin: 1rem auto 0;
+}
+
+.tb-bandeau-nom {
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+.tb-bandeau-lien {
+    color: var(--accent-clair);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.tb-sans-bande {
+    padding-top: 1.25rem;
+}
+
+/* ---------- 2. Textes et boutons ---------- */
+.tb-titre-page {
+    margin: 0.25rem 0 0.5rem;
+    font-size: 1.6rem;
+    line-height: 1.25;
+    letter-spacing: 0;
+}
+
+.tb-chapeau {
+    margin: 0 0 1.25rem;
+    color: var(--texte-doux);
+    font-size: 1.05rem;
+}
+
+.tb-surtitre {
+    margin: 0;
+    color: var(--texte-doux);
+    font-size: 0.9rem;
+}
+
+.tb-section-titre {
+    margin: 0 0 0.35rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.tb-section-sous {
+    margin: 0 0 0.75rem;
+    color: var(--texte-doux);
+    font-size: 0.92rem;
+}
+
+.tb-petit {
+    margin: 0.5rem 0;
+    color: var(--texte-doux);
+    font-size: 0.88rem;
+}
+
+.tb-centre {
+    text-align: center;
+}
+
+.tb-vide {
+    margin: 0.5rem 0 0;
+    padding: 1rem;
+    border: 1px dashed var(--tb-trait);
+    border-radius: 14px;
+    color: var(--texte-doux);
+}
+
+.tb-lien {
+    color: var(--accent-clair);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.tb-lien:hover {
+    text-decoration: underline;
+}
+
+.tb-visuellement-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.tb-bouton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0.55rem 1.25rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.tb-bouton-principal {
+    background: var(--accent);
+    color: #ffffff;
+}
+
+.tb-bouton-principal:hover {
+    background: color-mix(in srgb, var(--accent) 85%, #ffffff);
+}
+
+.tb-bouton-discret {
+    border-color: var(--tb-trait);
+    background: transparent;
+    color: var(--texte);
+}
+
+.tb-bouton-discret:hover {
+    border-color: var(--accent-clair);
+}
+
+.tb-bouton-large {
+    display: flex;
+    width: 100%;
+}
+
+.tb-bouton[disabled] {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* ---------- 3. Onglets ---------- */
+.tb-onglets {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    scrollbar-width: none;
+}
+
+.tb-onglets a {
+    flex: none;
+    padding: 0.45rem 1rem;
+    border: 1px solid var(--tb-trait);
+    border-radius: 999px;
+    color: var(--texte-doux);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.tb-onglets a[aria-current="page"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #ffffff;
+}
+
+/* ---------- 4. Blocs, lignes cliquables, cartes ---------- */
+.tb-bloc {
+    margin: 0 0 1.75rem;
+}
+
+.tb-bloc-tete {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.6rem;
+}
+
+.tb-bloc-tete .tb-section-titre {
+    margin-bottom: 0;
+}
+
+.tb-liste {
+    margin: 0 0 1rem;
+    overflow: hidden;
+    border: 1px solid var(--tb-trait);
+    border-radius: 16px;
+    background: var(--tb-carte);
+}
+
+.tb-liste-carte {
+    margin: 0.75rem 0 0;
+    background: transparent;
+}
+
+.tb-ligne {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.85rem 1rem;
+    color: var(--texte);
+    text-decoration: none;
+}
+
+.tb-ligne + .tb-ligne {
+    border-top: 1px solid var(--tb-trait);
+}
+
+a.tb-ligne:hover {
+    background: color-mix(in srgb, var(--accent-clair) 8%, transparent);
+}
+
+.tb-ligne-inerte {
+    opacity: 0.75;
+}
+
+.tb-ligne-icone {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent-clair) 16%, transparent);
+    color: var(--accent-clair);
+}
+
+.tb-ligne-icone[data-ton="attention"] {
+    background: color-mix(in srgb, var(--tb-attention) 18%, transparent);
+    color: var(--tb-attention);
+}
+
+.tb-ligne-icone[data-ton="succes"] {
+    background: color-mix(in srgb, var(--succes) 16%, transparent);
+    color: var(--succes);
+}
+
+.tb-ligne-textes {
+    display: grid;
+    flex: 1;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+.tb-ligne-titre {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.tb-ligne-sous {
+    color: var(--texte-doux);
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+}
+
+.tb-ligne-fleche {
+    flex: none;
+    color: var(--texte-doux);
+}
+
+.tb-badge {
+    flex: none;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent-clair) 16%, transparent);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.tb-badge[data-ton="succes"] {
+    background: color-mix(in srgb, var(--succes) 16%, transparent);
+    color: var(--succes);
+}
+
+.tb-badge[data-ton="attention"] {
+    background: color-mix(in srgb, var(--tb-attention) 20%, transparent);
+    color: var(--tb-attention);
+}
+
+.tb-carte {
+    margin: 0 0 1rem;
+    padding: 1.1rem;
+    border: 1px solid var(--tb-trait);
+    border-radius: 16px;
+    background: var(--tb-carte);
+}
+
+.tb-carte-texte {
+    margin: 0 0 0.75rem;
+}
+
+.tb-carte-resume {
+    margin-bottom: 1rem;
+}
+
+/* ---------- 5. Bannière et statistiques (accueil) ---------- */
+.tb-banniere {
+    position: relative;
+    display: flex;
+    gap: 1rem;
+    margin: 0 0 1.75rem;
+    padding: 1.1rem 3rem 1.1rem 1.1rem;
+    border: 1px solid color-mix(in srgb, var(--tb-attention) 45%, var(--bordure));
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--tb-attention) 10%, var(--surface));
+}
+
+.tb-banniere[hidden] {
+    display: none;
+}
+
+.tb-banniere-icone {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--tb-attention) 25%, transparent);
+    color: var(--tb-attention);
+}
+
+.tb-banniere-texte h2 {
+    margin: 0 0 0.3rem;
+    font-size: 1.05rem;
+    letter-spacing: 0;
+}
+
+.tb-banniere-texte p {
+    margin: 0 0 0.85rem;
+    color: var(--texte-doux);
+}
+
+.tb-banniere-fermer {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--texte-doux);
+    cursor: pointer;
+}
+
+.tb-banniere-ok {
+    padding-right: 1.1rem;
+    border-color: color-mix(in srgb, var(--succes) 45%, var(--bordure));
+    background: color-mix(in srgb, var(--succes) 9%, var(--surface));
+}
+
+.tb-banniere-ok .tb-banniere-icone {
+    background: color-mix(in srgb, var(--succes) 22%, transparent);
+    color: var(--succes);
+}
+
+.tb-tuiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.tb-tuile {
+    display: grid;
+    gap: 0.25rem;
+    padding: 1rem;
+    border: 1px solid var(--tb-trait);
+    border-radius: 16px;
+    background: var(--tb-carte);
+    color: var(--texte);
+    text-decoration: none;
+}
+
+a.tb-tuile:hover {
+    border-color: var(--accent-clair);
+}
+
+.tb-tuile-libelle {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--texte-doux);
+    font-size: 0.9rem;
+}
+
+.tb-tuile-libelle .tb-ic {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.tb-tuile-valeur {
+    font-size: 1.9rem;
+    line-height: 1.1;
+}
+
+.tb-tuile-variation {
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+.tb-tuile-variation[data-sens="hausse"],
+.tb-tuile-variation[data-sens="nouveau"] {
+    color: var(--succes);
+}
+
+.tb-tuile-variation[data-sens="baisse"] {
+    color: var(--erreur);
+}
+
+.tb-tuile-variation[data-sens="stable"] {
+    color: var(--texte-doux);
+}
+
+.tb-tuile-note {
+    color: var(--texte-doux);
+    font-size: 0.78rem;
+}
+
+/* ---------- 6. Page « santé du profil » ---------- */
+.tb-statut {
+    display: grid;
+    justify-items: center;
+    margin: 0 0 1.75rem;
+    text-align: center;
+}
+
+.tb-statut-avatar {
+    position: relative;
+    display: inline-grid;
+    margin-bottom: 0.75rem;
+}
+
+.tb-avatar {
+    --teinte: 262;
+    display: grid;
+    place-items: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, hsl(var(--teinte) 82% 62%), hsl(calc(var(--teinte) + 45) 76% 48%));
+    color: #ffffff;
+    font-size: 2.3rem;
+    font-weight: 800;
+    line-height: 1;
+    text-transform: uppercase;
+    user-select: none;
+}
+
+.tb-avatar-petit {
+    width: 2.4rem;
+    height: 2.4rem;
+    font-size: 1rem;
+}
+
+.tb-statut-marque {
+    position: absolute;
+    right: -0.2rem;
+    bottom: -0.2rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 3px solid var(--fond);
+    border-radius: 50%;
+    background: var(--tb-attention);
+    color: #ffffff;
+}
+
+.tb-statut-marque[data-ton="succes"] {
+    background: var(--succes);
+}
+
+.tb-statut-marque .tb-ic {
+    width: 1.1rem;
+    height: 1.1rem;
+    stroke-width: 2.4;
+}
+
+.tb-statut-titre {
+    margin: 0;
+    font-size: 1.35rem;
+    letter-spacing: 0;
+}
+
+.tb-statut-sous {
+    margin: 0.15rem 0 0.6rem;
+    color: var(--texte-doux);
+}
+
+.tb-statut-texte {
+    max-width: 32rem;
+    margin: 0;
+}
+
+.tb-fonction-icone {
+    justify-self: center;
+    display: grid;
+    margin: 0.5rem auto 0.75rem;
+}
+
+.tb-statut-marque.tb-grand {
+    position: static;
+    width: 4.5rem;
+    height: 4.5rem;
+    border: 0;
+}
+
+.tb-statut-marque.tb-grand .tb-ic {
+    width: 2rem;
+    height: 2rem;
+}
+
+.tb-carrousel {
+    display: flex;
+    gap: 0.75rem;
+    margin: 0 0 1rem;
+    padding: 0.25rem 0 0.75rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+}
+
+.tb-carte-savoir {
+    display: grid;
+    flex: none;
+    align-content: start;
+    gap: 0.6rem;
+    width: 13rem;
+    padding: 0.75rem;
+    border: 1px solid var(--tb-trait);
+    border-radius: 16px;
+    background: var(--tb-carte);
+    color: var(--texte);
+    text-decoration: none;
+    scroll-snap-align: start;
+}
+
+.tb-carte-savoir:hover {
+    border-color: var(--accent-clair);
+}
+
+.tb-carte-savoir-image {
+    display: grid;
+    place-items: center;
+    height: 6rem;
+    border-radius: 12px;
+    background:
+        radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--cyan) 35%, transparent), transparent 60%),
+        linear-gradient(135deg, color-mix(in srgb, var(--accent) 55%, var(--surface-2)), color-mix(in srgb, var(--accent) 18%, var(--surface-2)));
+    color: #ffffff;
+}
+
+.tb-carte-savoir-image .tb-ic {
+    width: 2.4rem;
+    height: 2.4rem;
+}
+
+.tb-carte-savoir-titre {
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+/* ---------- 7. Détails d'une décision ---------- */
+.tb-date-haut {
+    margin: 0;
+    color: var(--texte-doux);
+}
+
+.tb-etat {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 1.5rem;
+    font-weight: 600;
+}
+
+.tb-etat .tb-ic {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.tb-etat[data-ton="attention"] {
+    color: var(--tb-attention);
+}
+
+.tb-etat[data-ton="succes"] {
+    color: var(--succes);
+}
+
+.tb-centre-flex {
+    justify-content: center;
+}
+
+.tb-lecture {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0 0 1.5rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--tb-attention) 45%, var(--bordure));
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--tb-attention) 10%, var(--surface));
+}
+
+.tb-lecture p {
+    margin: 0;
+}
+
+.tb-apercu {
+    margin: 0 0 1rem;
+    padding: 0.9rem;
+    border: 1px solid var(--tb-trait);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+
+.tb-apercu-auteur {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+}
+
+.tb-apercu-auteur small {
+    display: block;
+    color: var(--texte-doux);
+}
+
+.tb-apercu-titre {
+    margin: 0 0 0.35rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.tb-apercu-texte {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    -webkit-box-orient: vertical;
+    margin: 0 0 0.5rem;
+    overflow: hidden;
+    color: var(--texte-doux);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.tb-apercu-meta {
+    margin: 0 0 0.5rem;
+    color: var(--texte-doux);
+    font-size: 0.85rem;
+}
+
+.tb-apercu-pied {
+    margin: 0;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--tb-trait);
+    color: var(--texte-doux);
+    font-size: 0.88rem;
+}
+
+.tb-fonctions-liste {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.tb-fonctions-liste li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.tb-fonctions-liste li span {
+    flex: 1;
+}
+
+.tb-fonctions-liste li em {
+    color: var(--tb-attention);
+    font-size: 0.85rem;
+    font-style: normal;
+    font-weight: 700;
+}
+
+.tb-message {
+    margin: 0 0 1rem;
+    padding: 0.7rem 1rem;
+    border-left: 3px solid var(--accent-clair);
+    background: color-mix(in srgb, var(--accent-clair) 8%, transparent);
+    overflow-wrap: anywhere;
+}
+
+.tb-message-texte {
+    display: block;
+    white-space: pre-line;
+}
+
+.tb-message-titre {
+    display: block;
+    margin-bottom: 0.2rem;
+    color: var(--texte-doux);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.tb-pied-action {
+    position: sticky;
+    bottom: 0;
+    margin: 1.5rem -1rem 0;
+    padding: 0.9rem 1rem 1rem;
+    background: linear-gradient(to top, var(--fond) 70%, transparent);
+}
+
+.tb-pied-action .tb-petit {
+    margin-bottom: 0;
+}
+
+/* ---------- 8. Options, appel, pages de texte ---------- */
+.tb-options-image {
+    display: grid;
+    place-items: center;
+    margin: 0 0 1.5rem;
+}
+
+.tb-options-image span {
+    display: grid;
+    place-items: center;
+    width: 6rem;
+    height: 6rem;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--cyan) 30%, transparent), transparent 60%),
+        color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+    color: var(--accent-clair);
+}
+
+.tb-options-image .tb-ic {
+    width: 2.6rem;
+    height: 2.6rem;
+}
+
+.tb-formulaire label {
+    display: block;
+    margin: 1rem 0 0.4rem;
+    font-weight: 600;
+}
+
+.tb-formulaire textarea {
+    width: 100%;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--texte);
+    font: inherit;
+    resize: vertical;
+}
+
+.tb-compteur {
+    margin: 0.35rem 0 0;
+    color: var(--texte-doux);
+    font-size: 0.85rem;
+}
+
+.tb-erreur {
+    min-height: 1.4em;
+    margin: 0.5rem 0 0;
+    color: var(--erreur);
+    font-weight: 600;
+}
+
+.tb-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 0.75rem 0 0;
+}
+
+.tb-puces {
+    margin: 0 0 1rem;
+    padding-left: 1.3rem;
+}
+
+.tb-puces li {
+    margin-bottom: 0.4rem;
+}
+
+.tb-puces-grandes li {
+    margin-bottom: 0.7rem;
+    font-size: 1.02rem;
+}
+
+.tb-etapes {
+    display: grid;
+    gap: 0.8rem;
+    margin: 0 0 1rem;
+    padding-left: 1.4rem;
+}
+
+.tb-faits {
+    margin: 0 0 1rem;
+    border: 1px solid var(--tb-trait);
+    border-radius: 14px;
+    background: var(--tb-carte);
+}
+
+.tb-faits div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 1rem;
+}
+
+.tb-faits div + div {
+    border-top: 1px solid var(--tb-trait);
+}
+
+.tb-faits dt {
+    color: var(--texte-doux);
+}
+
+.tb-faits dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+}
+
+/* ---------- 9. Pages de règles ---------- */
+.tb-interdits {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+}
+
+.tb-interdits li {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.tb-interdits .tb-ic {
+    margin-top: 0.1rem;
+    color: var(--erreur);
+}
+
+.tb-precision {
+    margin: 0 0 1.5rem;
+    color: var(--texte-doux);
+}
+
+.tb-liberte {
+    margin: 0 0 1.5rem;
+    padding: 1.1rem;
+    border: 1px solid var(--tb-trait);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--accent-clair) 9%, var(--surface));
+}
+
+.tb-liberte h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1.05rem;
+    letter-spacing: 0;
+}
+
+.tb-liberte p {
+    margin: 0;
+    color: var(--texte-doux);
+}
+
+.tb-brouillon {
+    margin: 1.5rem 0 0;
+    color: var(--texte-doux);
+    font-size: 0.85rem;
+    font-style: italic;
+}
+
+.tb-brouillon-haut {
+    margin: 0 0 1.5rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--tb-attention) 12%, transparent);
+    font-style: normal;
+}
+
+.tb-texte-section {
+    margin: 0 0 1.75rem;
+    scroll-margin-top: calc(var(--hauteur-entete) + 1rem);
+}
+
+.tb-texte-section p {
+    margin: 0 0 0.75rem;
+}
+
+.tb-faq {
+    margin: 0 0 1.5rem;
+    border: 1px solid var(--tb-trait);
+    border-radius: 16px;
+    background: var(--tb-carte);
+}
+
+.tb-faq details + details {
+    border-top: 1px solid var(--tb-trait);
+}
+
+.tb-faq summary {
+    padding: 0.9rem 1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tb-faq p {
+    margin: 0;
+    padding: 0 1rem 1rem;
+    color: var(--texte-doux);
+}
+
+/* ---------- 10. Fenêtre « Donne-nous ton avis » ---------- */
+.tb-fenetre {
+    width: min(30rem, 100% - 2rem);
+    padding: 1.4rem;
+    border: 1px solid var(--tb-trait);
+    border-radius: 18px;
+    background: var(--surface);
+    color: var(--texte);
+}
+
+.tb-fenetre::backdrop {
+    background: rgba(3, 4, 12, 0.65);
+}
+
+.tb-fenetre h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.2rem;
+    letter-spacing: 0;
+}
+
+.tb-notes {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.4rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.tb-note {
+    display: grid;
+    justify-items: center;
+    gap: 0.3rem;
+    margin: 0 !important;
+    font-weight: 400 !important;
+    text-align: center;
+    cursor: pointer;
+}
+
+.tb-note input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.tb-note-chiffre {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border: 1px solid var(--bordure);
+    border-radius: 50%;
+    font-weight: 700;
+}
+
+.tb-note input:checked + .tb-note-chiffre {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #ffffff;
+}
+
+.tb-note-texte {
+    color: var(--texte-doux);
+    font-size: 0.7rem;
+    line-height: 1.2;
+}
+
+.tb-date {
+    white-space: nowrap;
+}
+
+/* ---------- 11. Petits écrans ---------- */
+@media (max-width: 520px) {
+    .tb-titre-page {
+        font-size: 1.4rem;
+    }
+
+    .tb-ligne {
+        gap: 0.7rem;
+        padding: 0.8rem 0.85rem;
+    }
+
+    .tb-ligne-icone {
+        width: 2.3rem;
+        height: 2.3rem;
+    }
+
+    .tb-badge {
+        padding: 0.1rem 0.5rem;
+        font-size: 0.75rem;
+    }
+
+    .tb-faits div {
+        flex-direction: column;
+        gap: 0.15rem;
+    }
+
+    .tb-faits dd {
+        text-align: left;
+    }
+}

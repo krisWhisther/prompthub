@@ -879,6 +879,9 @@ body.page-espace::before {
 .notif-type.t-favori { background: #ef4468; }
 .notif-type.t-note { background: #e5a21c; }
 .notif-type.t-bienvenue { background: var(--cyan); }
+.notif-type.t-sanction { background: #e5a21c; }
+.notif-type.t-sanction_levee { background: var(--succes); }
+.notif-type.t-examen { background: var(--accent); }
 
 .notif-corps {
     flex: 1;

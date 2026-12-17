@@ -31,7 +31,7 @@
         seulementNonLues: false
     };
 
-    const ICONES = { commentaire: "💬", favori: "♥", note: "★", bienvenue: "✦", sanction: "⚠" };
+    const ICONES = { commentaire: "💬", favori: "♥", note: "★", bienvenue: "✦", sanction: "⚠", sanction_levee: "✓", examen: "⚖" };
 
     // ---------- Texte d'une notification ----------
     function etoiles(nombre) {
@@ -54,11 +54,41 @@
             const debuts = {
                 avertissement: "Tu as reçu un avertissement : ",
                 suspension: "Ton compte a été suspendu : ",
-                bannissement: "Ton compte a été banni : "
+                bannissement: "Ton compte a été banni : ",
+                restriction: "Des fonctionnalités de ton compte ont été restreintes : ",
+                suppression_video: "Nous avons supprimé ta vidéo : ",
+                suppression_prompt: "Nous avons supprimé ton prompt : ",
+                suppression_contenu: "Nous avons supprimé un de tes contenus : "
             };
             return [debuts[notification.extrait] || "Une sanction touche ton compte : ", titre];
         }
+        if (notification.type === "sanction_levee") {
+            const levees = {
+                avertissement: "Ton avertissement a été retiré : ",
+                suspension: "Ta suspension a été levée : ",
+                restriction: "Ta restriction a été levée : ",
+                bannissement: "Ton bannissement a été levé : ",
+                suppression: "La décision sur ton contenu a été levée : "
+            };
+            return [levees[notification.extrait] || "Une sanction a été levée : ", titre];
+        }
+        if (notification.type === "examen") {
+            return [notification.extrait === "accepte"
+                ? "Ta demande d'examen a été acceptée : "
+                : "Ta demande d'examen a été refusée : ", titre];
+        }
         return ["Bienvenue sur PromptHub ! Publie ton premier prompt ou découvre la bibliothèque."];
+    }
+
+    // Une notification de sanction (ou de sa levée, ou de la réponse à un appel) mène toujours à la page de détails :
+    // le membre peut la rouvrir quand il veut, même après avoir cliqué « J'ai compris ».
+    const TYPES_MODERATION = ["sanction", "sanction_levee", "examen"];
+
+    function lienDe(notification) {
+        if (TYPES_MODERATION.includes(notification.type)) {
+            return "/tableau-de-bord/sanction/" + notification.prompt_id;
+        }
+        return "/bibliotheque";
     }
 
     function creerNotification(notification) {
@@ -66,10 +96,11 @@
         const corps = el("div", { className: "notif-corps" },
             el("p", { className: "notif-texte" }, ...phrase(notification)),
             notification.type === "commentaire" ? el("p", { className: "notif-extrait" }, "« " + notification.extrait + " »") : null,
+            TYPES_MODERATION.includes(notification.type) ? el("p", { className: "notif-extrait" }, "Touche pour voir les détails") : null,
             el("p", { className: "notif-date" }, dateRelative(notification.date)));
 
         return el("li", {},
-            el("a", { className: "notif" + (notification.nouvelle ? " nouvelle" : ""), href: notification.type === "sanction" ? "/notifications" : "/bibliotheque" },
+            el("a", { className: "notif" + (notification.nouvelle ? " nouvelle" : ""), href: lienDe(notification) },
                 el("span", { className: "notif-avatar" }, avatar(notification.acteur), type),
                 corps));
     }

@@ -81,6 +81,7 @@ MENU_LATERAL = [
     ], ouvert=True),
     _groupe("mon-espace", "Mon espace", "utilisateur", [
         _lien("Mon profil", "/mon-profil", "utilisateur", connecte=True),
+        _lien("Tableau de bord", "/tableau-de-bord", "tableau", connecte=True),
         _lien("À propos de moi", "/mon-profil/a-propos", "document", connecte=True),
         _lien("Mes prompts", "/mon-profil/prompts", "livre", connecte=True),
         _lien("Mes favoris", "/mon-profil/favoris", "etoile", connecte=True),
@@ -222,15 +223,7 @@ MENU_LATERAL = [
             connecte=False,
             bientot=False,
         ),
-        _page(
-            "conditions", "Conditions d'utilisation", "document",
-            "Les règles de vie de la communauté.",
-            [
-                "Le texte complet des conditions",
-                "La politique de confidentialité",
-            ],
-            connecte=False,
-        ),
+        _lien("Règles et conditions", "/regles", "document"),
     ]),
 ]
 
@@ -376,8 +369,14 @@ def page_espace():
     return redirect("/mon-profil")
 
 
+# Des pages de l'espace devenues de vraies pages ailleurs : les anciens liens continuent de marcher.
+REDIRECTIONS_PAGES = {"conditions": "/regles/conditions"}
+
+
 @espace.get("/espace/<slug>")
 def page_menu(slug):
+    if slug in REDIRECTIONS_PAGES:
+        return redirect(REDIRECTIONS_PAGES[slug])
     page = PAGES_ESPACE.get(slug)
     if page is None:
         abort(404)
@@ -845,9 +844,20 @@ REQUETE_NOTIFICATIONS = """
     JOIN utilisateurs u ON u.id = n.utilisateur_id
     WHERE p.auteur_id = :moi AND n.utilisateur_id != :moi
     UNION ALL
-    SELECT 'sanction', REPLACE(REPLACE(s.cree_le, 'T', ' '), 'Z', ''), 'PromptHub', s.id, s.motif, s.type
+    SELECT 'sanction', REPLACE(REPLACE(s.cree_le, 'T', ' '), 'Z', ''), 'PromptHub', s.id, s.motif,
+           CASE WHEN s.type = 'suppression' THEN 'suppression_' || COALESCE(s.objet, 'contenu') ELSE s.type END
     FROM sanctions s
     WHERE s.utilisateur_id = :moi
+    UNION ALL
+    SELECT 'sanction_levee', REPLACE(REPLACE(s.leve_le, 'T', ' '), 'Z', ''), 'PromptHub', s.id, s.motif, s.type
+    FROM sanctions s
+    WHERE s.utilisateur_id = :moi AND s.leve_le IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM examens e WHERE e.sanction_id = s.id AND e.statut = 'accepte')
+    UNION ALL
+    SELECT 'examen', REPLACE(REPLACE(e.decide_le, 'T', ' '), 'Z', ''), 'PromptHub', e.sanction_id, s.motif, e.statut
+    FROM examens e
+    JOIN sanctions s ON s.id = e.sanction_id
+    WHERE e.utilisateur_id = :moi AND e.decide_le IS NOT NULL
     ORDER BY date DESC
     LIMIT 100
 """

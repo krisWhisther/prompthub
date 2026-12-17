@@ -1,0 +1,36 @@
+{% extends "tb_base.html" %}
+{% from "_tb_composants.html" import ic, ligne, date with context %}
+{# Toutes les règles d'un coup d'œil : textes complets, règles de la communauté, application. #}
+{% set retour_url = "/" %}
+{% set retour_texte = "Retour à l'accueil" %}
+{% set sans_profil = true %}
+{% block titre %}Règles d'usage et de confidentialité{% endblock %}
+{% block entete %}Règles du site{% endblock %}
+
+{% block contenu %}
+<article class="tb-regle">
+    <h2 class="tb-titre-page">Règles d'usage et de confidentialité</h2>
+    <p class="tb-chapeau">Tout ce qu'il faut savoir pour utiliser PromptHub sereinement : ce qui est permis, ce qui ne l'est pas et comment tes données sont traitées.</p>
+
+    <h3 class="tb-section-titre">Les textes complets</h3>
+    <div class="tb-liste">
+        {{ ligne("/regles/conditions", "document", textes["conditions"].titre, textes["conditions"].resume) }}
+        {{ ligne("/regles/confidentialite", "bouclier", textes["confidentialite"].titre, textes["confidentialite"].resume) }}
+    </div>
+
+    <h3 class="tb-section-titre">Les règles de la communauté</h3>
+    <div class="tb-liste">
+        {% for regle in regles %}
+        {{ ligne("/regles/" ~ regle.cle, "croix-cercle" if regle.cle != "droits_auteur" else "document", regle.court, regle.resume) }}
+        {% endfor %}
+    </div>
+
+    <h3 class="tb-section-titre">Comment nous appliquons nos règles</h3>
+    <div class="tb-liste">
+        {{ ligne("/regles/application", "decision", textes["application"].titre, textes["application"].resume) }}
+        {{ ligne("/regles/mises-a-jour", "historique", textes["mises-a-jour"].titre, textes["mises-a-jour"].resume) }}
+    </div>
+
+    <p class="tb-brouillon">Brouillon : textes en cours de relecture. Dernière mise à jour : {{ mise_a_jour }}.</p>
+</article>
+{% endblock %}

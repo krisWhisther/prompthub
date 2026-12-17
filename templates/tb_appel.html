@@ -1,0 +1,34 @@
+{% extends "tb_base.html" %}
+{% from "_tb_composants.html" import ic, ligne, date, decision with context %}
+{# Le formulaire « Faire appel » (tableau-bord.js envoie la demande à /api/tableau-de-bord/sanction/<n>/appel). #}
+{% block titre %}Faire appel{% endblock %}
+{% block entete %}{{ titre_page }}{% endblock %}
+
+{% block contenu %}
+<article class="tb-detail">
+    <h2 class="tb-titre-page">Faire appel de cette décision</h2>
+
+    <div class="tb-carte tb-carte-resume">
+        <p class="tb-carte-texte"><strong>{{ titre }}</strong></p>
+        <p class="tb-petit">{{ sanction.motif }} · {{ sanction.cree_le|jour_fr }}</p>
+    </div>
+
+    <p class="tb-chapeau">Explique pourquoi tu penses que nous n'aurions pas dû prendre cette décision. Un administrateur lira ta demande.</p>
+    <p class="tb-petit">
+        Si ta demande est acceptée, la décision est levée.
+        {% if sanction.type == "suppression" %}Le contenu supprimé n'est pas remis en ligne : s'il enfreint réellement une règle, il reste supprimé.{% endif %}
+        Après une réponse, tu pourras refaire une demande au bout de 24 heures.
+    </p>
+
+    <form class="tb-formulaire" id="tb-appel" data-sanction="{{ sanction.id }}" data-min="{{ longueur[0] }}" data-max="{{ longueur[1] }}" novalidate>
+        <label for="tb-appel-texte">Ton explication</label>
+        <textarea id="tb-appel-texte" name="message" rows="7" maxlength="{{ longueur[1] }}" required></textarea>
+        <p class="tb-compteur"><span id="tb-appel-compte">0</span> / {{ longueur[1] }} caractères (au moins {{ longueur[0] }})</p>
+        <p class="tb-erreur" id="tb-appel-erreur" role="alert"></p>
+        <p class="tb-actions">
+            <button class="tb-bouton tb-bouton-principal" type="submit" id="tb-appel-envoyer">Envoyer ma demande</button>
+            <a class="tb-bouton tb-bouton-discret" href="/tableau-de-bord/sanction/{{ sanction.id }}/options">Annuler</a>
+        </p>
+    </form>
+</article>
+{% endblock %}

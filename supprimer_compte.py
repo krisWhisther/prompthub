@@ -148,10 +148,13 @@ def supprimer(base, utilisateur_id, tables):
             
     # Ses sanctions restent lisibles (son pseudo y est copié) mais ne sont plus rattachées à son
     # numéro, qui peut être réattribué à un futur inscrit. Pareil pour le journal de la tour de contrôle.
+    # La copie d'un contenu supprimé (aperçu du tableau de bord) disparaît avec le compte.
     if "sanctions" in tables:
-        base.execute("UPDATE sanctions SET utilisateur_id = NULL WHERE utilisateur_id = ?", (utilisateur_id,))
+        base.execute("UPDATE sanctions SET utilisateur_id = NULL, contenu = NULL WHERE utilisateur_id = ?", (utilisateur_id,))
     if "examens" in tables:
         base.execute("DELETE FROM examens WHERE utilisateur_id = ?", (utilisateur_id,))
+    if "avis_moderation" in tables:
+        base.execute("UPDATE avis_moderation SET utilisateur_id = NULL WHERE utilisateur_id = ?", (utilisateur_id,))
     if "journal_activite" in tables:
         base.execute("UPDATE journal_activite SET utilisateur_id = NULL WHERE utilisateur_id = ?", (utilisateur_id,))
         base.execute("UPDATE journal_activite SET cible_id = NULL WHERE cible_type = 'membre' AND cible_id = ?", (utilisateur_id,))

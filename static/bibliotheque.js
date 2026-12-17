@@ -119,6 +119,9 @@ function creerBouton(texte, classes) {
 }
 
 async function copierPrompt(texte, bouton) {
+    if (window.PromptHub && window.PromptHub.copieRestreinte && window.PromptHub.copieRestreinte(bouton)) {
+        return;
+    }
     const ancienTexte = bouton.textContent;
     try {
         await navigator.clipboard.writeText(texte);

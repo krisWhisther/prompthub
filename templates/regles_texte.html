@@ -1,0 +1,52 @@
+{% extends "tb_base.html" %}
+{% from "_tb_composants.html" import ic, ligne, date with context %}
+{# Une page de texte (conditions d'utilisation, confidentialité...). Le texte est dans regles.py (TEXTES). #}
+{% set retour_url = "/regles" %}
+{% set retour_texte = "Toutes les règles" %}
+{% set sans_profil = true %}
+{% block titre %}{{ texte.titre }}{% endblock %}
+{% block entete %}{{ texte.titre }}{% endblock %}
+
+{% block contenu %}
+<article class="tb-regle tb-texte">
+    <h2 class="tb-titre-page">{{ texte.titre }}</h2>
+    <p class="tb-chapeau">{{ texte.resume }}</p>
+    <p class="tb-brouillon tb-brouillon-haut">Ce texte est un brouillon : il sera relu et validé avant la mise en ligne.</p>
+
+    {% for section in texte.sections %}
+    {% if section.regle %}
+    {% set regle = regles[section.regle] %}
+    <section class="tb-texte-section" id="{{ section.regle }}">
+        <h3 class="tb-section-titre">{{ regle.titre }}</h3>
+        <p>{{ regle.resume }}</p>
+        <ul class="tb-interdits">
+            {% for interdit in regle.interdits %}
+            <li>{{ ic("croix-cercle") }}<span>{{ interdit }}</span></li>
+            {% endfor %}
+        </ul>
+        <p class="tb-precision">{{ regle.precision }}</p>
+        <p><a class="tb-lien" href="/regles/{{ section.regle }}">Voir la règle</a></p>
+    </section>
+    {% else %}
+    <section class="tb-texte-section">
+        <h3 class="tb-section-titre">{{ section.titre }}</h3>
+        {% for paragraphe in section.paragraphes %}
+        <p>{{ paragraphe }}</p>
+        {% endfor %}
+        {% if section.puces %}
+        <ul class="tb-puces">
+            {% for puce in section.puces %}
+            <li>{{ puce }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </section>
+    {% endif %}
+    {% endfor %}
+
+    <div class="tb-liste">
+        {{ ligne("/regles", "livre-ouvert", "Toutes les règles", "Retour à la liste") }}
+    </div>
+    <p class="tb-brouillon">Dernière mise à jour : {{ mise_a_jour }}.</p>
+</article>
+{% endblock %}

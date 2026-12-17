@@ -1,0 +1,39 @@
+{% extends "tb_base.html" %}
+{% from "_tb_composants.html" import ic, ligne, date, decision with context %}
+{# « Voir les options » : faire appel, lire la règle, obtenir de l'aide. #}
+{% block titre %}Options{% endblock %}
+{% block entete %}{{ titre_page }}{% endblock %}
+
+{% block contenu %}
+<article class="tb-detail">
+
+    <p class="tb-options-image" aria-hidden="true"><span>{{ ic("appel") }}</span></p>
+
+    <section class="tb-bloc">
+        <h2 class="tb-section-titre">Options</h2>
+        <div class="tb-liste">
+            {% if examen.peut_demander %}
+            {{ ligne("/tableau-de-bord/sanction/" ~ sanction.id ~ "/appel", "appel", "Faire appel",
+                     "Remplis ce formulaire si tu penses que nous n'aurions pas dû prendre cette décision.", ton="attention") }}
+            {% else %}
+            {{ ligne("", "appel", "Faire appel",
+                     "Tu ne peux plus demander d'examen." if examen.raison == "terminee"
+                     else "Un bannissement ne peut pas faire l'objet d'une demande d'examen." if examen.raison == "bannissement"
+                     else "Ta demande d'examen est en cours : tu recevras la réponse ici et dans tes notifications." if examen.raison == "attente"
+                     else "Ta dernière demande a été examinée. Tu pourras en faire une nouvelle à partir du " ~ (examen.reessayer_le|jour_fr) ~ "." if examen.raison == "delai"
+                     else "Indisponible pour le moment.") }}
+            {% endif %}
+            {{ ligne("/regles/" ~ cle_regle, "livre-ouvert", "Lire la règle concernée", regle.titre) }}
+        </div>
+    </section>
+
+    <section class="tb-bloc">
+        <h2 class="tb-section-titre">Obtenir de l'aide</h2>
+        <div class="tb-liste">
+            {{ ligne("/regles/" ~ cle_regle ~ "/questions", "aide", "Questions et réponses sur « " ~ (regle.court | lower) ~ " »") }}
+            {{ ligne("/espace/aide", "bouclier", "Pages d'aide", "Le centre d'aide de PromptHub") }}
+        </div>
+    </section>
+
+</article>
+{% endblock %}

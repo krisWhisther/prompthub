@@ -1,4 +1,4 @@
-"""PromptHub : les sanctions (étape 1b de la tour de contrôle).
+"""PromptHub : les sanctions (étapes 1b et « tableau de bord » de la tour de contrôle).
 
 Ce module s'ajoute à admin.py sans le modifier : il importe ses outils (base de données,
 journal, rôles) et s'active avec une seule ligne dans app.py (voir enregistrer_sanctions
@@ -11,10 +11,17 @@ Ce qu'il fait :
   vérifie en base si le compte est suspendu ou banni. Si oui, tout est refusé sauf la page
   « Compte suspendu » (qui explique pourquoi et propose « Demander un examen ») et la
   déconnexion. Ses connexions en direct (messagerie) sont coupées à l'instant de la sanction ;
+- RESTREINDRE un membre (24 h, 7 jours, 30 jours ou sans fin) : il garde l'accès au site mais perd
+  certaines fonctionnalités (publier des prompts, partager des vidéos, le générateur, l'outil d'idées,
+  la copie des prompts). Le garde les refuse à chaque requête ; la copie est bloquée par la page ;
+- SUPPRIMER UN CONTENU (une vidéo ou un prompt) avec un motif : une copie du contenu est gardée dans
+  la sanction pour que le membre en voie l'aperçu dans son tableau de bord ;
 - BANNIR un membre : même page, sans fin ni examen. Son e-mail et son compte de réseau social
   sont bloqués pour toute nouvelle inscription (la base ne garde qu'une empreinte) ;
 - LEVER une sanction, SUPPRIMER un compte, NOMMER ou RETIRER un administrateur ;
-- traiter les DEMANDES D'EXAMEN envoyées par les membres suspendus.
+- traiter les DEMANDES D'EXAMEN (« Faire appel ») envoyées par les membres : un appel accepté lève la
+  sanction (pour une restriction, l'administrateur choisit les fonctionnalités rendues) mais ne remet
+  JAMAIS un contenu supprimé en ligne.
 
 Qui peut faire quoi :
 - le PROPRIÉTAIRE (l'e-mail de admin_config.json) peut tout, sauf toucher à son propre compte ;
@@ -32,6 +39,7 @@ direct ne concerne que le processus Python courant.
 
 import hashlib
 import hmac
+import json
 import re
 import sqlite3
 import threading
@@ -55,8 +63,40 @@ COURRIER = None
 CLE = b"prompthub"
 DOSSIER_IMAGES = Path(__file__).resolve().parent / "televersements" / "messages"
 
-TYPES = ("avertissement", "suspension", "bannissement")
-DROIT_DU_TYPE = {"avertissement": "avertir", "suspension": "suspendre", "bannissement": "bannir"}
+TYPES = ("avertissement", "suspension", "restriction", "suppression", "bannissement")
+# Les types qu'on crée avec /sanction (la suppression d'un contenu a sa propre route).
+TYPES_DIRECTS = ("avertissement", "suspension", "restriction", "bannissement")
+DROIT_DU_TYPE = {
+    "avertissement": "avertir",
+    "suspension": "suspendre",
+    "restriction": "restreindre",
+    "suppression": "retirer_contenu",
+    "bannissement": "bannir",
+}
+# Les fonctionnalités qu'une restriction peut retirer (clé -> nom affiché au membre).
+FONCTIONS = {
+    "publier": "Publier des prompts",
+    "videos": "Partager des vidéos",
+    "generateur": "Générateur de prompts",
+    "idees": "Idées de prompts",
+    "copier": "Copier des prompts",
+}
+# Pour chaque fonctionnalité : l'endpoint Flask (request.endpoint) qui est refusé tant qu'elle est retirée.
+ENDPOINTS_RESTREINTS = {
+    "creer_prompt": "publier",
+    "modifier_prompt": "publier",
+    "espace.publier_video": "videos",
+    "generateur.api_generateur": "generateur",
+    "une_idee": "idees",
+}
+# Ce que le membre lit quand une fonctionnalité lui est refusée.
+PHRASES_RESTRICTION = {
+    "publier": "Tu ne peux pas publier ni modifier de prompt",
+    "videos": "Tu ne peux pas partager de vidéo",
+    "generateur": "Tu ne peux pas utiliser le générateur de prompts",
+    "idees": "Tu ne peux pas utiliser l'outil d'idées",
+    "copier": "Tu ne peux pas copier de prompt",
+}
 DUREES = {
     "24h": timedelta(hours=24),
     "7j": timedelta(days=7),
@@ -70,6 +110,8 @@ MOTIFS = {
     "contenu": "Contenu inapproprié ou dangereux",
     "usurpation": "Usurpation d'identité",
     "fraude": "Fraude ou détournement du site",
+    "droits_auteur": "Violation des droits d'auteur",
+    "vie_privee": "Atteinte à la vie privée ou dénigrement",
     "autre": "Autre manquement",
 }
 MESSAGE_MIN, MESSAGE_MAX = 5, 500
@@ -84,7 +126,7 @@ FENETRE_ECHECS = 15 * 60
 ECHECS = {}  # identifiant de l'administrateur -> instants (monotonic) des erreurs récentes
 VERROU_ECHECS = threading.Lock()
 
-# Chemins qu'un membre suspendu ou banni peut encore ouvrir.
+# Chemins qu'un membre suspendu ou banni peut encore ouvrir (les règles sont publiques).
 CHEMINS_LIBRES = (
     "/compte-suspendu",
     "/api/compte-suspendu",
@@ -93,17 +135,28 @@ CHEMINS_LIBRES = (
     "/connexion",
     "/api/connexion",
     "/api/session",
+    "/regles",
+)
+# Chemins en plus pour un membre SUSPENDU (pas banni) : son tableau de bord, pour voir ce qui lui est
+# reproché et faire appel, et le centre d'aide.
+CHEMINS_SUSPENDU = (
+    "/tableau-de-bord",
+    "/api/tableau-de-bord",
+    "/espace/aide",
 )
 
 NOUVELLES_ACTIONS = {
     "sanction_avertissement": ("admin", "attention", "a envoyé un avertissement à un membre"),
     "sanction_suspension": ("admin", "alerte", "a suspendu un membre"),
+    "sanction_restriction": ("admin", "attention", "a restreint des fonctionnalités d'un membre"),
     "sanction_bannissement": ("admin", "alerte", "a banni un membre"),
+    "contenu_retire": ("admin", "attention", "a supprimé un contenu d'un membre"),
+    "avis_moderation": ("compte", "info", "a donné son avis sur l'aide reçue"),
     "sanction_levee": ("admin", "attention", "a levé une sanction"),
     "membre_supprime": ("admin", "alerte", "a supprimé le compte d'un membre"),
     "admin_nomme": ("admin", "alerte", "a nommé un administrateur"),
     "admin_retire": ("admin", "attention", "a retiré les droits d'un administrateur"),
-    "examen_demande": ("securite", "attention", "a demandé l'examen de sa suspension"),
+    "examen_demande": ("securite", "attention", "a demandé l'examen d'une sanction"),
     "examen_decide": ("admin", "attention", "a répondu à une demande d'examen"),
     "avertissement_compris": ("compte", "info", "a pris connaissance d'un avertissement"),
     "admin_mot_de_passe_refuse": ("securite", "alerte", "Mot de passe refusé pour une action sensible"),
@@ -114,37 +167,84 @@ NOUVELLES_ACTIONS = {
 # ============================================================
 # 1. Les tables
 # ============================================================
+SCHEMA_SANCTIONS = """
+    CREATE TABLE {nom} (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        utilisateur_id  INTEGER,
+        nom_utilisateur TEXT    NOT NULL,
+        type            TEXT    NOT NULL CHECK (type IN ('avertissement', 'suspension', 'restriction', 'suppression', 'bannissement')),
+        motif           TEXT    NOT NULL,
+        message         TEXT    NOT NULL,
+        par_id          INTEGER,
+        par_nom         TEXT    NOT NULL,
+        cree_le         TEXT    NOT NULL,
+        fin_le          TEXT,
+        leve_le         TEXT,
+        leve_par_nom    TEXT,
+        compris_le      TEXT,
+        email_envoye    INTEGER,
+        motif_cle       TEXT,
+        fonctions       TEXT,
+        objet           TEXT,
+        contenu         TEXT
+    )
+"""
+COLONNES_ANCIENNES = (
+    "id, utilisateur_id, nom_utilisateur, type, motif, message, par_id, par_nom, cree_le, fin_le, "
+    "leve_le, leve_par_nom, compris_le, email_envoye"
+)
+
+
+def migrer_sanctions(connexion):
+    """Les sanctions de l'étape 1b n'acceptaient que trois types (la base refusait les autres) : on
+    refait la table une fois, en gardant toutes les lignes, puis on retrouve la clé de chaque motif."""
+    ligne = connexion.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'sanctions'").fetchone()
+    if ligne is None:
+        connexion.execute(SCHEMA_SANCTIONS.format(nom="sanctions"))
+    elif "'restriction'" not in ligne[0]:
+        ancienne_suite = connexion.execute("SELECT seq FROM sqlite_sequence WHERE name = 'sanctions'").fetchone()
+        connexion.execute("PRAGMA foreign_keys = OFF")
+        connexion.execute("BEGIN")
+        try:
+            connexion.execute("DROP TABLE IF EXISTS sanctions_neuve")
+            connexion.execute(SCHEMA_SANCTIONS.format(nom="sanctions_neuve"))
+            connexion.execute(
+                f"INSERT INTO sanctions_neuve ({COLONNES_ANCIENNES}) SELECT {COLONNES_ANCIENNES} FROM sanctions"
+            )
+            connexion.execute("DROP TABLE sanctions")
+            connexion.execute("ALTER TABLE sanctions_neuve RENAME TO sanctions")
+            if ancienne_suite is not None:
+                connexion.execute("UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = 'sanctions'", (ancienne_suite[0],))
+            connexion.execute("COMMIT")
+        except Exception:
+            connexion.execute("ROLLBACK")
+            raise
+    connexion.execute("CREATE INDEX IF NOT EXISTS idx_sanctions_membre ON sanctions(utilisateur_id, id)")
+    for cle, libelle in MOTIFS.items():
+        connexion.execute("UPDATE sanctions SET motif_cle = ? WHERE motif_cle IS NULL AND motif = ?", (cle, libelle))
+    connexion.commit()
+
+
 def creer_tables():
-    """Crée les tables de ce module (rien n'est modifié dans les tables existantes)."""
-    connexion = sqlite3.connect(tour.CHEMIN_BASE)
+    """Crée les tables de ce module (rien n'est modifié dans les tables existantes, sauf la table
+    des sanctions qui est refaite une fois pour accepter les nouveaux types : voir migrer_sanctions)."""
+    connexion = sqlite3.connect(tour.CHEMIN_BASE, isolation_level=None)
     try:
+        # sanctions : une ligne par sanction. nom_utilisateur est copié au moment de la sanction :
+        # l'historique reste lisible même si le compte est supprimé (utilisateur_id devient alors
+        # vide, voir supprimer_compte.py : le numéro d'un compte supprimé peut être réattribué).
+        # type : avertissement, suspension, restriction, suppression (d'un contenu) ou bannissement.
+        # fin_le : la fin d'une suspension ou d'une restriction (vide = sans fin). leve_le : quand un
+        # administrateur l'a levée. compris_le : quand le membre a cliqué « J'ai compris » (avertissement).
+        # email_envoye : 1 si l'e-mail est parti, 0 s'il a échoué, vide si le membre n'a pas d'e-mail.
+        # motif_cle : la clé de la règle (MOTIFS). fonctions : les fonctionnalités retirées par une
+        # restriction (séparées par des virgules). objet et contenu : pour une suppression, « prompt »
+        # ou « video » et une copie du contenu supprimé (JSON).
+        migrer_sanctions(connexion)
         connexion.executescript(
             """
-            -- Une ligne par sanction. nom_utilisateur est copié au moment de la sanction : l'historique
-            -- reste lisible même si le compte est supprimé (utilisateur_id devient alors vide, voir
-            -- supprimer_compte.py : le numéro d'un compte supprimé peut être réattribué). type : avertissement, suspension ou
-            -- bannissement. fin_le : la fin d'une suspension (vide = sans fin). leve_le : quand une
-            -- administrateur l'a levée. compris_le : quand le membre a cliqué « J'ai compris » (avertissement).
-            -- email_envoye : 1 si l'e-mail est parti, 0 s'il a échoué, vide si le membre n'a pas d'e-mail.
-            CREATE TABLE IF NOT EXISTS sanctions (
-                id              INTEGER PRIMARY KEY AUTOINCREMENT,
-                utilisateur_id  INTEGER,
-                nom_utilisateur TEXT    NOT NULL,
-                type            TEXT    NOT NULL CHECK (type IN ('avertissement', 'suspension', 'bannissement')),
-                motif           TEXT    NOT NULL,
-                message         TEXT    NOT NULL,
-                par_id          INTEGER,
-                par_nom         TEXT    NOT NULL,
-                cree_le         TEXT    NOT NULL,
-                fin_le          TEXT,
-                leve_le         TEXT,
-                leve_par_nom    TEXT,
-                compris_le      TEXT,
-                email_envoye    INTEGER
-            );
-            CREATE INDEX IF NOT EXISTS idx_sanctions_membre ON sanctions(utilisateur_id, id);
-
-            -- Les demandes d'examen d'un membre suspendu. statut : attente, accepte ou refuse.
+            -- Les demandes d'examen (« Faire appel »). statut : attente, accepte ou refuse.
+            -- rendues : pour une restriction, les fonctionnalités que l'administrateur a rendues.
             CREATE TABLE IF NOT EXISTS examens (
                 id             INTEGER PRIMARY KEY AUTOINCREMENT,
                 sanction_id    INTEGER NOT NULL REFERENCES sanctions(id),
@@ -154,7 +254,8 @@ def creer_tables():
                 statut         TEXT    NOT NULL DEFAULT 'attente' CHECK (statut IN ('attente', 'accepte', 'refuse')),
                 decide_par_nom TEXT,
                 decide_le      TEXT,
-                reponse        TEXT
+                reponse        TEXT,
+                rendues        TEXT
             );
             CREATE INDEX IF NOT EXISTS idx_examens_statut ON examens(statut, id);
 
@@ -166,9 +267,21 @@ def creer_tables():
                 sanction_id INTEGER,
                 cree_le     TEXT NOT NULL
             ) WITHOUT ROWID;
+
+            -- « Donner votre avis » sur l'aide reçue pour une décision (tableau de bord).
+            CREATE TABLE IF NOT EXISTS avis_moderation (
+                id             INTEGER PRIMARY KEY AUTOINCREMENT,
+                utilisateur_id INTEGER,
+                sanction_id    INTEGER,
+                note           INTEGER NOT NULL CHECK (note BETWEEN 1 AND 5),
+                commentaire    TEXT,
+                cree_le        TEXT    NOT NULL
+            );
             """
         )
-        connexion.commit()
+        colonnes = {ligne[1] for ligne in connexion.execute("PRAGMA table_info(examens)")}
+        if "rendues" not in colonnes:
+            connexion.execute("ALTER TABLE examens ADD COLUMN rendues TEXT")
     finally:
         connexion.close()
 
@@ -266,18 +379,39 @@ def sanction_bloquante(utilisateur_id):
     ).fetchone()
 
 
-def sanction_en_dict(ligne):
-    maintenant = tour.maintenant()
+def sanction_active(ligne):
+    """True tant que la sanction produit un effet : ni levée, ni arrivée à sa date de fin."""
     if ligne["leve_le"]:
-        active = False
-    elif ligne["type"] == "suspension":
-        active = ligne["fin_le"] is None or ligne["fin_le"] > maintenant
-    else:
-        active = True
+        return False
+    if ligne["type"] in ("suspension", "restriction"):
+        return ligne["fin_le"] is None or ligne["fin_le"] > tour.maintenant()
+    return True
+
+
+def fonctions_en_liste(texte):
+    """« publier,videos » -> ["publier", "videos"] (seulement des fonctionnalités connues)."""
+    return [cle for cle in (texte or "").split(",") if cle in FONCTIONS]
+
+
+def contenu_en_dict(texte):
+    """La copie du contenu supprimé (JSON gardé dans la sanction), ou None."""
+    if not texte:
+        return None
+    try:
+        donnees = json.loads(texte)
+    except ValueError:
+        return None
+    return donnees if isinstance(donnees, dict) else None
+
+
+def sanction_en_dict(ligne):
+    active = sanction_active(ligne)
+    cle = ligne["motif_cle"] or next((c for c, libelle in MOTIFS.items() if libelle == ligne["motif"]), "regles")
     return {
         "id": ligne["id"],
         "type": ligne["type"],
         "motif": ligne["motif"],
+        "motif_cle": cle,
         "message": ligne["message"],
         "par_nom": ligne["par_nom"],
         "cree_le": ligne["cree_le"],
@@ -286,6 +420,9 @@ def sanction_en_dict(ligne):
         "leve_par_nom": ligne["leve_par_nom"],
         "compris_le": ligne["compris_le"],
         "email_envoye": ligne["email_envoye"],
+        "fonctions": fonctions_en_liste(ligne["fonctions"]),
+        "objet": ligne["objet"],
+        "contenu": contenu_en_dict(ligne["contenu"]),
         "active": active,
     }
 
@@ -301,7 +438,44 @@ def examen_en_dict(ligne):
         "decide_par_nom": ligne["decide_par_nom"],
         "decide_le": ligne["decide_le"],
         "reponse": ligne["reponse"],
+        "rendues": fonctions_en_liste(ligne["rendues"]),
     }
+
+
+def examens_avec_sanction(lignes):
+    """Les demandes d'examen avec, pour chacune, ce que l'administrateur doit savoir de la sanction
+    concernée (type, motif, fonctionnalités retirées) : c'est ce qui permet de choisir quoi rendre."""
+    resultat = []
+    for ligne in lignes:
+        examen = examen_en_dict(ligne)
+        sanction = tour.db().execute("SELECT * FROM sanctions WHERE id = ?", (ligne["sanction_id"],)).fetchone()
+        if sanction is not None:
+            details = sanction_en_dict(sanction)
+            examen["sanction"] = {
+                "type": details["type"],
+                "motif": details["motif"],
+                "fonctions": details["fonctions"],
+                "objet": details["objet"],
+                "contenu": details["contenu"],
+                "active": details["active"],
+            }
+        resultat.append(examen)
+    return resultat
+
+
+def restrictions_actives(utilisateur_id):
+    """Les fonctionnalités retirées à ce membre en ce moment : {clé: {"sanction_id", "jusqua"}}.
+    Appelée par /api/session (app.py) : c'est ce qui permet à la page de bloquer la copie des prompts."""
+    lignes = tour.db().execute(
+        "SELECT id, fonctions, fin_le FROM sanctions WHERE utilisateur_id = ? AND type = 'restriction' "
+        "AND leve_le IS NULL AND (fin_le IS NULL OR fin_le > ?) ORDER BY id",
+        (utilisateur_id, tour.maintenant()),
+    ).fetchall()
+    resultat = {}
+    for ligne in lignes:
+        for cle in fonctions_en_liste(ligne["fonctions"]):
+            resultat[cle] = {"sanction_id": ligne["id"], "jusqua": ligne["fin_le"]}
+    return resultat
 
 
 def avertissement_en_attente(utilisateur_id):
@@ -319,18 +493,62 @@ def avertissement_en_attente(utilisateur_id):
 
 
 def etat_examen(sanction):
-    """Où en est la demande d'examen d'une suspension, vu du membre."""
+    """Où en est la demande d'examen (« Faire appel ») d'une sanction, vue du membre.
+
+    peut_demander : True seulement si la sanction produit encore un effet (ni levée, ni terminée),
+    que ce n'est pas un bannissement, qu'aucune demande n'est en cours et, après une réponse,
+    que 24 heures ont passé. raison : pourquoi on ne peut pas demander (terminee, bannissement,
+    attente, delai)."""
+    actif = sanction_active(sanction)
+    possible = actif and sanction["type"] != "bannissement"
     ligne = tour.db().execute(
         "SELECT * FROM examens WHERE sanction_id = ? ORDER BY id DESC LIMIT 1", (sanction["id"],)
     ).fetchone()
+    if sanction["type"] == "bannissement":
+        raison = "bannissement"
+    elif not actif:
+        raison = "terminee"
+    else:
+        raison = None
     if ligne is None:
-        return {"statut": None, "peut_demander": sanction["type"] == "suspension"}
-    etat = {"statut": ligne["statut"], "message": ligne["message"], "reponse": ligne["reponse"], "peut_demander": False}
-    if ligne["statut"] == "refuse":
+        return {"statut": None, "peut_demander": possible, "raison": raison}
+    etat = {"statut": ligne["statut"], "message": ligne["message"], "reponse": ligne["reponse"], "peut_demander": False, "raison": raison}
+    if ligne["statut"] == "attente":
+        etat["raison"] = raison or "attente"
+        return etat
+    if ligne["decide_le"]:
         reessayer = datetime.strptime(ligne["decide_le"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) + ATTENTE_APRES_REFUS
         etat["reessayer_le"] = iso(reessayer)
-        etat["peut_demander"] = reessayer <= datetime.now(timezone.utc)
+        # Une demande refusée (ou acceptée seulement en partie : la sanction dure encore) peut être refaite après 24 h.
+        attente_finie = reessayer <= datetime.now(timezone.utc)
+        etat["peut_demander"] = possible and attente_finie
+        if possible and not attente_finie:
+            etat["raison"] = "delai"
     return etat
+
+
+def creer_examen(sanction, utilisateur_id, message):
+    """Enregistre une demande d'examen. Renvoie (corps de la réponse, code HTTP). Utilisée par la
+    page « Compte suspendu » et par la page « Faire appel » du tableau de bord."""
+    if sanction["type"] == "bannissement":
+        return {"erreur": "Un bannissement ne peut pas faire l'objet d'une demande d'examen."}, 403
+    if not sanction_active(sanction):
+        return {"erreur": "Cette décision n'est plus en cours : tu ne peux plus demander d'examen."}, 409
+    etat = etat_examen(sanction)
+    if etat["statut"] == "attente":
+        return {"erreur": "Ta demande est déjà en cours d'examen."}, 409
+    if not etat["peut_demander"]:
+        return {"erreur": "Ta dernière demande a été examinée. Tu pourras en faire une nouvelle plus tard.", "reessayer_le": etat.get("reessayer_le")}, 429
+    texte = texte_propre(message, EXAMEN_MIN, EXAMEN_MAX)
+    if texte is None:
+        return {"erreur": f"Explique ta situation en {EXAMEN_MIN} à {EXAMEN_MAX} caractères."}, 400
+    curseur = tour.db().execute(
+        "INSERT INTO examens (sanction_id, utilisateur_id, message, cree_le) VALUES (?, ?, ?, ?)",
+        (sanction["id"], utilisateur_id, texte, tour.maintenant()),
+    )
+    tour.db().commit()
+    tour.journaliser("examen_demande", cible_type="membre", cible_id=utilisateur_id, detail=f"{sanction['type']} n° {sanction['id']}")
+    return {"ok": True, "id": curseur.lastrowid, "statut": "attente"}, 201
 
 
 def fermer_connexions_directes(utilisateur_id):
@@ -372,6 +590,17 @@ def texte_email(type_sanction, nom, motif, message, fin_le):
             + detail + "\nPendant la suspension, tu n'as plus accès au site ni à ses fonctionnalités."
             "\nSi tu penses qu'il s'agit d'une erreur, connecte-toi : la page de ton compte te permet de demander un examen."
         )
+    if type_sanction == "restriction":
+        duree = f"jusqu'au {date_lisible(fin_le)}" if fin_le else "jusqu'à ce qu'un administrateur les rende"
+        return (
+            ouverture + f"Certaines fonctionnalités de ton compte PromptHub sont restreintes {duree}, pour non-respect des règles du site."
+            + detail + "\nTu peux continuer à utiliser le reste du site. Ouvre ton tableau de bord pour voir lesquelles, pourquoi, et pour faire appel si tu penses qu'il s'agit d'une erreur."
+        )
+    if type_sanction == "suppression":
+        return (
+            ouverture + "Un administrateur de PromptHub a supprimé un contenu que tu avais publié, pour non-respect des règles du site."
+            + detail + "\nOuvre ton tableau de bord pour voir ce qui a été supprimé, la règle concernée et tes options (dont « Faire appel »)."
+        )
     return (
         ouverture + "Ton compte PromptHub a été banni pour non-respect des règles du site."
         + detail + "\nCette décision est définitive : tu ne peux plus utiliser le site avec ce compte."
@@ -381,7 +610,10 @@ def texte_email(type_sanction, nom, motif, message, fin_le):
 # ============================================================
 # 3. Qui peut faire quoi, et le mot de passe des actions graves
 # ============================================================
-ACTIONS = ("avertir", "suspendre", "bannir", "supprimer", "nommer", "retirer", "lever_suspension", "lever_bannissement", "decider_examen")
+ACTIONS = (
+    "avertir", "suspendre", "restreindre", "retirer_contenu", "bannir", "supprimer", "nommer", "retirer",
+    "lever_suspension", "lever_bannissement", "decider_examen",
+)
 
 
 def droits_sur(acteur, cible):
@@ -403,7 +635,9 @@ def droits_sur(acteur, cible):
     if role_cible != "membre":
         return aucun, "Seul le propriétaire peut sanctionner un administrateur."
     droits = dict(aucun)
-    droits.update({"avertir": True, "suspendre": True, "lever_suspension": True, "decider_examen": True})
+    droits.update(
+        {"avertir": True, "suspendre": True, "restreindre": True, "retirer_contenu": True, "lever_suspension": True, "decider_examen": True}
+    )
     return droits, ""
 
 
@@ -470,13 +704,37 @@ def garde_des_sanctions():
     est_admin = bool(ligne["est_admin"])
     if session.get("est_admin") != est_admin:
         session["est_admin"] = est_admin
-    if sanction_bloquante(identifiant) is None:
-        return None
+    bloquante = sanction_bloquante(identifiant)
+    if bloquante is None:
+        return refus_si_fonction_restreinte(identifiant)
     if request.path.startswith(CHEMINS_LIBRES):
+        return None
+    if bloquante["type"] == "suspension" and request.path.startswith(CHEMINS_SUSPENDU):
         return None
     if request.method == "GET" and not request.path.startswith(("/api/", "/ws/")):
         return redirect("/compte-suspendu")
     return jsonify({"erreur": "Ton compte est suspendu ou banni.", "sanction": True}), 403
+
+
+def refus_si_fonction_restreinte(identifiant):
+    """Une restriction retire des fonctionnalités sans fermer le compte : le garde refuse seulement
+    les requêtes qui s'en servent (voir ENDPOINTS_RESTREINTS), avec un message qui dit jusqu'à quand."""
+    fonction = ENDPOINTS_RESTREINTS.get(request.endpoint)
+    if fonction is None:
+        return None
+    restriction = restrictions_actives(identifiant).get(fonction)
+    if restriction is None:
+        return None
+    fin = f" jusqu'au {date_lisible(restriction['jusqua'])}" if restriction["jusqua"] else " tant que la restriction n'est pas levée"
+    return (
+        jsonify(
+            {
+                "erreur": f"{PHRASES_RESTRICTION[fonction]}{fin}. Ouvre ton tableau de bord pour voir pourquoi et tes options.",
+                "restriction": {"fonction": fonction, "sanction_id": restriction["sanction_id"], "jusqua": restriction["jusqua"]},
+            }
+        ),
+        403,
+    )
 
 
 # ============================================================
@@ -506,6 +764,7 @@ def page_compte_suspendu():
         jusqu_texte=date_lisible(sanction["fin_le"]),
         examen=examen,
         longueur_examen=(EXAMEN_MIN, EXAMEN_MAX),
+        sanction_id=sanction["id"],
     )
     reponse = make_response(reponse)
     # Cette page change dès que la sanction change : jamais gardée en mémoire par le navigateur.
@@ -532,22 +791,9 @@ def api_demander_examen():
         return jsonify({"erreur": "Ton compte n'est pas suspendu."}), 400
     if sanction["type"] != "suspension":
         return jsonify({"erreur": "Un bannissement ne peut pas faire l'objet d'une demande d'examen."}), 403
-    etat = etat_examen(sanction)
-    if etat["statut"] == "attente":
-        return jsonify({"erreur": "Ta demande est déjà en cours d'examen."}), 409
-    if not etat["peut_demander"]:
-        return jsonify({"erreur": "Ta dernière demande a été refusée. Tu pourras en faire une nouvelle plus tard.", "reessayer_le": etat.get("reessayer_le")}), 429
     donnees = tour.lire_json(request)
-    message = texte_propre(donnees.get("message"), EXAMEN_MIN, EXAMEN_MAX)
-    if message is None:
-        return jsonify({"erreur": f"Explique ta situation en {EXAMEN_MIN} à {EXAMEN_MAX} caractères."}), 400
-    curseur = tour.db().execute(
-        "INSERT INTO examens (sanction_id, utilisateur_id, message, cree_le) VALUES (?, ?, ?, ?)",
-        (sanction["id"], identifiant, message, tour.maintenant()),
-    )
-    tour.db().commit()
-    tour.journaliser("examen_demande", cible_type="membre", cible_id=identifiant, detail=f"suspension n° {sanction['id']}")
-    return jsonify({"ok": True, "id": curseur.lastrowid, "statut": "attente"}), 201
+    corps, code = creer_examen(sanction, identifiant, donnees.get("message"))
+    return jsonify(corps), code
 
 
 @moderation.post("/api/avertissement/<int:sanction_id>/compris")
@@ -581,9 +827,13 @@ def api_moderation_membre(membre_id):
         sanction_en_dict(ligne)
         for ligne in tour.db().execute("SELECT * FROM sanctions WHERE utilisateur_id = ? ORDER BY id DESC LIMIT 50", (membre_id,))
     ]
-    examens = [
-        examen_en_dict(ligne)
-        for ligne in tour.db().execute("SELECT * FROM examens WHERE utilisateur_id = ? ORDER BY id DESC LIMIT 20", (membre_id,))
+    examens = examens_avec_sanction(
+        tour.db().execute("SELECT * FROM examens WHERE utilisateur_id = ? ORDER BY id DESC LIMIT 20", (membre_id,)).fetchall()
+    )
+    restrictions = [
+        {"sanction_id": s["id"], "fonctions": s["fonctions"], "jusqu": s["fin_le"]}
+        for s in sanctions
+        if s["type"] == "restriction" and s["active"]
     ]
     bloquante = sanction_bloquante(membre_id)
     if bloquante is None:
@@ -600,7 +850,9 @@ def api_moderation_membre(membre_id):
             "droits": droits,
             "raison": raison,
             "avertissements": sum(1 for s in sanctions if s["type"] == "avertissement" and not s["leve_le"]),
+            "restrictions": restrictions,
             "motifs": [{"cle": cle, "libelle": libelle} for cle, libelle in MOTIFS.items()],
+            "fonctions": [{"cle": cle, "libelle": libelle} for cle, libelle in FONCTIONS.items()],
             "limites": {"message": [MESSAGE_MIN, MESSAGE_MAX], "reponse": REPONSE_MAX},
             "a_mot_de_passe": bool(
                 tour.db().execute("SELECT mot_de_passe_hash FROM utilisateurs WHERE id = ?", (g.membre_admin["id"],)).fetchone()["mot_de_passe_hash"]
@@ -638,7 +890,10 @@ def api_examens_en_attente():
         "SELECT e.*, u.nom_utilisateur AS nom FROM examens e JOIN utilisateurs u ON u.id = e.utilisateur_id "
         "WHERE e.statut = 'attente' ORDER BY e.id LIMIT 50"
     ).fetchall()
-    return jsonify({"examens": [dict(examen_en_dict(ligne), nom=ligne["nom"]) for ligne in lignes]})
+    examens = examens_avec_sanction(lignes)
+    for examen, ligne in zip(examens, lignes):
+        examen["nom"] = ligne["nom"]
+    return jsonify({"examens": examens})
 
 
 # ============================================================
@@ -649,26 +904,33 @@ def api_examens_en_attente():
 def api_sanctionner(membre_id):
     donnees = tour.lire_json(request)
     type_sanction = donnees.get("type")
-    if type_sanction not in TYPES:
+    if type_sanction not in TYPES_DIRECTS:
         return jsonify({"erreur": "Type de sanction inconnu."}), 400
     cible, erreur = preparer(membre_id, DROIT_DU_TYPE[type_sanction])
     if erreur:
         return erreur
     acteur = g.membre_admin
 
-    motif = MOTIFS.get(donnees.get("motif"))
+    motif_cle = donnees.get("motif")
+    motif = MOTIFS.get(motif_cle)
     if motif is None:
         return jsonify({"erreur": "Choisis un motif."}), 400
     message = texte_propre(donnees.get("message"), MESSAGE_MIN, MESSAGE_MAX)
     if message is None:
         return jsonify({"erreur": f"Écris un message de {MESSAGE_MIN} à {MESSAGE_MAX} caractères : le membre le lira."}), 400
     fin_le = None
-    if type_sanction == "suspension":
+    fonctions = None
+    if type_sanction in ("suspension", "restriction"):
         duree = donnees.get("duree")
         if duree not in DUREES:
             return jsonify({"erreur": "Choisis une durée."}), 400
         if DUREES[duree] is not None:
             fin_le = iso(datetime.now(timezone.utc) + DUREES[duree])
+    if type_sanction == "restriction":
+        choisies = donnees.get("fonctions")
+        if not isinstance(choisies, list) or not choisies or any(cle not in FONCTIONS for cle in choisies):
+            return jsonify({"erreur": "Choisis au moins une fonctionnalité à retirer."}), 400
+        fonctions = ",".join(cle for cle in FONCTIONS if cle in choisies)
 
     bloquante = sanction_bloquante(membre_id)
     if bloquante is not None and bloquante["type"] == "bannissement":
@@ -683,9 +945,9 @@ def api_sanctionner(membre_id):
 
     db = tour.db()
     curseur = db.execute(
-        "INSERT INTO sanctions (utilisateur_id, nom_utilisateur, type, motif, message, par_id, par_nom, cree_le, fin_le) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (cible["id"], cible["nom_utilisateur"], type_sanction, motif, message, acteur["id"], acteur["nom_utilisateur"], tour.maintenant(), fin_le),
+        "INSERT INTO sanctions (utilisateur_id, nom_utilisateur, type, motif, message, par_id, par_nom, cree_le, fin_le, motif_cle, fonctions) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (cible["id"], cible["nom_utilisateur"], type_sanction, motif, message, acteur["id"], acteur["nom_utilisateur"], tour.maintenant(), fin_le, motif_cle, fonctions),
     )
     sanction_id = curseur.lastrowid
     if type_sanction == "bannissement":
@@ -704,20 +966,32 @@ def api_sanctionner(membre_id):
     sujets = {
         "avertissement": "Avertissement sur ton compte PromptHub",
         "suspension": "Ton compte PromptHub est suspendu",
+        "restriction": "Des fonctionnalités de ton compte PromptHub sont restreintes",
         "bannissement": "Ton compte PromptHub est banni",
     }
     envoye = prevenir_par_email(cible["email"], sujets[type_sanction], texte_email(type_sanction, cible["nom_utilisateur"], motif, message, fin_le))
     db.execute("UPDATE sanctions SET email_envoye = ? WHERE id = ?", (envoye, sanction_id))
     db.commit()
 
-    if type_sanction != "avertissement":
+    if type_sanction in ("suspension", "bannissement"):
         fermer_connexions_directes(cible["id"])
     detail = f"{cible['nom_utilisateur']} : {motif}"
-    if type_sanction == "suspension":
+    if type_sanction in ("suspension", "restriction"):
         detail += f" ({donnees.get('duree')})"
+    if fonctions:
+        detail += " : " + ", ".join(FONCTIONS[cle] for cle in fonctions.split(","))
     tour.journaliser("sanction_" + type_sanction, cible_type="membre", cible_id=cible["id"], detail=detail)
     ligne = db.execute("SELECT * FROM sanctions WHERE id = ?", (sanction_id,)).fetchone()
     return jsonify({"ok": True, "sanction": sanction_en_dict(ligne)}), 201
+
+
+TEXTES_LEVEE = {
+    "avertissement": "Ton avertissement a été retiré.",
+    "suspension": "Ta suspension a été levée.",
+    "restriction": "Ta restriction a été levée.",
+    "suppression": "La sanction liée à ton contenu supprimé a été levée.",
+    "bannissement": "Ton bannissement a été levé.",
+}
 
 
 def lever_sanction(ligne, acteur):
@@ -731,9 +1005,9 @@ def lever_sanction(ligne, acteur):
     if ligne["type"] == "bannissement":
         db.execute("DELETE FROM identites_bloquees WHERE sanction_id = ?", (ligne["id"],))
     db.execute(
-        "UPDATE examens SET statut = 'accepte', decide_par_nom = ?, decide_le = ?, reponse = COALESCE(reponse, 'Ta suspension a été levée.') "
+        "UPDATE examens SET statut = 'accepte', decide_par_nom = ?, decide_le = ?, reponse = COALESCE(reponse, ?) "
         "WHERE sanction_id = ? AND statut = 'attente'",
-        (acteur["nom_utilisateur"], tour.maintenant(), ligne["id"]),
+        (acteur["nom_utilisateur"], tour.maintenant(), TEXTES_LEVEE.get(ligne["type"], "La sanction a été levée."), ligne["id"]),
     )
     db.commit()
 
@@ -758,11 +1032,17 @@ def api_lever(membre_id):
     if refus:
         return refus
     lever_sanction(ligne, g.membre_admin)
-    if ligne["type"] != "avertissement":
+    if ligne["type"] in ("suspension", "bannissement"):
         prevenir_par_email(
             cible["email"],
             "Ton compte PromptHub est de nouveau accessible",
             f"Bonjour {cible['nom_utilisateur']},\n\nLa sanction qui touchait ton compte PromptHub a été levée. Tu peux de nouveau utiliser le site.",
+        )
+    elif ligne["type"] == "restriction":
+        prevenir_par_email(
+            cible["email"],
+            "Ta restriction PromptHub est levée",
+            f"Bonjour {cible['nom_utilisateur']},\n\nLa restriction qui touchait ton compte PromptHub a été levée : toutes les fonctionnalités te sont rendues.",
         )
     tour.journaliser("sanction_levee", cible_type="membre", cible_id=cible["id"], detail=f"{cible['nom_utilisateur']} : {ligne['type']} n° {ligne['id']}")
     return jsonify({"ok": True})
@@ -771,6 +1051,9 @@ def api_lever(membre_id):
 @moderation.post("/api/admin/examens/<int:examen_id>/decision")
 @api_admin_requise
 def api_decider_examen(examen_id):
+    """Accepter ou refuser un appel. Accepter LÈVE la sanction (jamais de remise en ligne d'un
+    contenu supprimé). Pour une restriction, `rendues` liste les fonctionnalités rendues : celles
+    qui ne sont pas rendues restent restreintes (la sanction continue pour elles seules)."""
     donnees = tour.lire_json(request)
     decision = donnees.get("decision")
     if decision not in ("accepter", "refuser"):
@@ -790,31 +1073,198 @@ def api_decider_examen(examen_id):
             return jsonify({"erreur": f"La réponse doit faire au plus {REPONSE_MAX} caractères."}), 400
     acteur = g.membre_admin
     db = tour.db()
+    sanction = db.execute("SELECT * FROM sanctions WHERE id = ?", (examen["sanction_id"],)).fetchone()
     if decision == "accepter":
+        rendues = None
+        restantes = []
+        if sanction is not None and sanction["type"] == "restriction" and "rendues" in donnees:
+            rendues = donnees.get("rendues")
+            retirees = fonctions_en_liste(sanction["fonctions"])
+            if not isinstance(rendues, list) or not rendues or any(cle not in retirees for cle in rendues):
+                return jsonify({"erreur": "Choisis au moins une fonctionnalité à rendre, parmi celles qui sont restreintes."}), 400
+            restantes = [cle for cle in retirees if cle not in rendues]
         refus = verifier_mot_de_passe(acteur, donnees)
         if refus:
             return refus
-        sanction = db.execute("SELECT * FROM sanctions WHERE id = ?", (examen["sanction_id"],)).fetchone()
         if sanction is not None and sanction["leve_le"] is None:
-            lever_sanction(sanction, acteur)
+            if restantes:
+                # Acceptée en partie : la restriction continue, mais seulement pour les fonctionnalités gardées.
+                db.execute("UPDATE sanctions SET fonctions = ? WHERE id = ?", (",".join(restantes), sanction["id"]))
+            else:
+                lever_sanction(sanction, acteur)
+        type_sanction = sanction["type"] if sanction is not None else "suspension"
+        if restantes:
+            par_defaut = (
+                "Ton appel a été accepté : l'accès est rendu à "
+                + ", ".join(FONCTIONS[cle] for cle in rendues)
+                + ". Reste restreint : "
+                + ", ".join(FONCTIONS[cle] for cle in restantes)
+                + "."
+            )
+        elif type_sanction == "suppression":
+            par_defaut = "Ton appel a été accepté : la sanction est levée. Le contenu supprimé n'est pas remis en ligne."
+        else:
+            levee = TEXTES_LEVEE.get(type_sanction, "La sanction a été levée.")
+            par_defaut = "Ton appel a été accepté : " + levee[0].lower() + levee[1:]
         db.execute(
-            "UPDATE examens SET statut = 'accepte', decide_par_nom = ?, decide_le = ?, reponse = ? WHERE id = ?",
-            (acteur["nom_utilisateur"], tour.maintenant(), reponse or "Ta suspension a été levée.", examen_id),
+            "UPDATE examens SET statut = 'accepte', decide_par_nom = ?, decide_le = ?, reponse = ?, rendues = ? WHERE id = ?",
+            (
+                acteur["nom_utilisateur"],
+                tour.maintenant(),
+                reponse or par_defaut,
+                ",".join(rendues) if rendues else None,
+                examen_id,
+            ),
         )
         db.commit()
+        sujet_acceptee = "Ton compte PromptHub est de nouveau accessible" if type_sanction == "suspension" and not restantes else "Ta demande d'examen PromptHub a été acceptée"
         prevenir_par_email(
             cible["email"],
-            "Ton compte PromptHub est de nouveau accessible",
-            f"Bonjour {cible['nom_utilisateur']},\n\nTa demande d'examen a été acceptée : ta suspension est levée et tu peux de nouveau utiliser PromptHub.",
+            sujet_acceptee,
+            f"Bonjour {cible['nom_utilisateur']},\n\nTa demande d'examen a été acceptée. {reponse or par_defaut}\n\nTu peux voir les détails dans ton tableau de bord.",
         )
     else:
         db.execute(
             "UPDATE examens SET statut = 'refuse', decide_par_nom = ?, decide_le = ?, reponse = ? WHERE id = ?",
-            (acteur["nom_utilisateur"], tour.maintenant(), reponse or "Ta demande a été examinée : la suspension est maintenue.", examen_id),
+            (acteur["nom_utilisateur"], tour.maintenant(), reponse or "Ta demande a été examinée : la décision est maintenue.", examen_id),
         )
         db.commit()
     tour.journaliser("examen_decide", cible_type="membre", cible_id=cible["id"], detail=f"{cible['nom_utilisateur']} : {decision}")
     return jsonify({"ok": True})
+
+
+# ---------- Supprimer un contenu (vidéo ou prompt) ----------
+def contenus_du_membre(membre_id):
+    base = tour.db()
+    prompts = base.execute(
+        "SELECT id, titre, categorie, cree_le FROM prompts WHERE auteur_id = ? ORDER BY id DESC LIMIT 100", (membre_id,)
+    ).fetchall()
+    videos = base.execute(
+        "SELECT id, titre, genre, cree_le FROM videos_espace WHERE utilisateur_id = ? ORDER BY id DESC LIMIT 100", (membre_id,)
+    ).fetchall()
+    return (
+        [{"id": p["id"], "titre": p["titre"], "categorie": p["categorie"], "cree_le": p["cree_le"]} for p in prompts],
+        [{"id": v["id"], "titre": v["titre"], "genre": v["genre"], "cree_le": v["cree_le"]} for v in videos],
+    )
+
+
+@moderation.get("/api/admin/membres/<int:membre_id>/contenus")
+@api_admin_requise
+def api_contenus_membre(membre_id):
+    """Les prompts et les vidéos d'un membre : la liste où l'administrateur choisit ce qu'il supprime."""
+    if trouver_cible(membre_id) is None:
+        return jsonify({"erreur": "Membre introuvable."}), 404
+    prompts, videos = contenus_du_membre(membre_id)
+    return jsonify({"prompts": prompts, "videos": videos})
+
+
+def copie_du_contenu(objet, contenu_id, membre_id):
+    """La copie (dict) du contenu qui va disparaître, ou None s'il n'existe pas ou n'est pas à ce membre."""
+    base = tour.db()
+    if objet == "prompt":
+        ligne = base.execute(
+            "SELECT id, titre, contenu, categorie, cree_le FROM prompts WHERE id = ? AND auteur_id = ?", (contenu_id, membre_id)
+        ).fetchone()
+        if ligne is None:
+            return None
+        etiquettes = [
+            tag["nom"]
+            for tag in base.execute(
+                "SELECT t.nom FROM tags t JOIN prompts_tags pt ON pt.tag_id = t.id WHERE pt.prompt_id = ? ORDER BY t.nom", (contenu_id,)
+            )
+        ]
+        return {
+            "genre": "prompt",
+            "titre": ligne["titre"],
+            "texte": ligne["contenu"][:600],
+            "categorie": ligne["categorie"],
+            "tags": etiquettes,
+            "cree_le": ligne["cree_le"],
+        }
+    ligne = base.execute(
+        "SELECT id, titre, description, url, genre, cree_le FROM videos_espace WHERE id = ? AND utilisateur_id = ?", (contenu_id, membre_id)
+    ).fetchone()
+    if ligne is None:
+        return None
+    return {
+        "genre": "video",
+        "titre": ligne["titre"],
+        "texte": (ligne["description"] or "")[:600],
+        "url": ligne["url"],
+        "support": ligne["genre"],
+        "cree_le": ligne["cree_le"],
+    }
+
+
+def effacer_le_contenu(objet, contenu_id):
+    """Supprime vraiment le contenu (et ce qui en dépend : commentaires, favoris, notes, étiquettes)."""
+    base = tour.db()
+    if objet == "prompt":
+        base.execute(
+            "DELETE FROM votes_commentaires WHERE commentaire_id IN (SELECT id FROM commentaires WHERE prompt_id = ?)", (contenu_id,)
+        )
+        base.execute("DELETE FROM commentaires WHERE prompt_id = ?", (contenu_id,))
+        base.execute("DELETE FROM favoris WHERE prompt_id = ?", (contenu_id,))
+        base.execute("DELETE FROM notes WHERE prompt_id = ?", (contenu_id,))
+        base.execute("DELETE FROM prompts_tags WHERE prompt_id = ?", (contenu_id,))
+        # Une vidéo qui illustrait ce prompt reste en place, sans lien.
+        base.execute("UPDATE videos_espace SET prompt_id = NULL WHERE prompt_id = ?", (contenu_id,))
+        base.execute("DELETE FROM prompts WHERE id = ?", (contenu_id,))
+    else:
+        base.execute("DELETE FROM videos_espace WHERE id = ?", (contenu_id,))
+
+
+@moderation.post("/api/admin/membres/<int:membre_id>/contenu/retirer")
+@api_admin_requise
+def api_retirer_contenu(membre_id):
+    """Supprime une vidéo ou un prompt d'un membre, avec un motif. Une copie reste dans la sanction :
+    le membre la voit dans son tableau de bord (aperçu, règle concernée, options)."""
+    donnees = tour.lire_json(request)
+    objet = donnees.get("objet")
+    contenu_id = donnees.get("contenu_id")
+    if objet not in ("prompt", "video") or not isinstance(contenu_id, int) or isinstance(contenu_id, bool):
+        return jsonify({"erreur": "Choisis le contenu à supprimer."}), 400
+    cible, erreur = preparer(membre_id, "retirer_contenu")
+    if erreur:
+        return erreur
+    motif_cle = donnees.get("motif")
+    motif = MOTIFS.get(motif_cle)
+    if motif is None:
+        return jsonify({"erreur": "Choisis un motif."}), 400
+    message = texte_propre(donnees.get("message"), MESSAGE_MIN, MESSAGE_MAX)
+    if message is None:
+        return jsonify({"erreur": f"Écris un message de {MESSAGE_MIN} à {MESSAGE_MAX} caractères : le membre le lira."}), 400
+    copie = copie_du_contenu(objet, contenu_id, membre_id)
+    if copie is None:
+        return jsonify({"erreur": "Ce contenu n'existe plus ou n'appartient pas à ce membre."}), 404
+    acteur = g.membre_admin
+    refus = verifier_mot_de_passe(acteur, donnees)
+    if refus:
+        return refus
+
+    db = tour.db()
+    effacer_le_contenu(objet, contenu_id)
+    curseur = db.execute(
+        "INSERT INTO sanctions (utilisateur_id, nom_utilisateur, type, motif, message, par_id, par_nom, cree_le, motif_cle, objet, contenu) "
+        "VALUES (?, ?, 'suppression', ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            cible["id"], cible["nom_utilisateur"], motif, message, acteur["id"], acteur["nom_utilisateur"],
+            tour.maintenant(), motif_cle, objet, json.dumps(copie, ensure_ascii=False),
+        ),
+    )
+    sanction_id = curseur.lastrowid
+    db.commit()
+    envoye = prevenir_par_email(
+        cible["email"], "Un de tes contenus PromptHub a été supprimé", texte_email("suppression", cible["nom_utilisateur"], motif, message, None)
+    )
+    db.execute("UPDATE sanctions SET email_envoye = ? WHERE id = ?", (envoye, sanction_id))
+    db.commit()
+    tour.journaliser(
+        "contenu_retire", cible_type="membre", cible_id=cible["id"],
+        detail=f"{cible['nom_utilisateur']} : {'vidéo' if objet == 'video' else 'prompt'} « {copie['titre'][:60]} » ({motif})",
+    )
+    ligne = db.execute("SELECT * FROM sanctions WHERE id = ?", (sanction_id,)).fetchone()
+    return jsonify({"ok": True, "sanction": sanction_en_dict(ligne)}), 201
 
 
 @moderation.post("/api/admin/membres/<int:membre_id>/role")

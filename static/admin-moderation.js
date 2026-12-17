@@ -4,6 +4,9 @@
 // membre, les pastilles de la liste des membres et la file des demandes d'examen.
 // Chargé après admin.js, qui lui prête ses petits outils (window.PromptHubAdmin) et appelle
 // window.ModerationAdmin.surLaFiche et .surLaListe.
+// Sanctions disponibles : avertir, suspendre, restreindre (retirer des fonctionnalités), retirer un
+// contenu (prompt ou vidéo), bannir. Accepter un appel lève la sanction mais ne remet jamais un
+// contenu en ligne ; pour une restriction, on choisit les fonctionnalités rendues.
 // Contenu : 1. outils   2. envois au serveur   3. fenêtre de confirmation   4. panneau de la
 // fiche   5. branchement sur la fiche   6. liste des membres   7. pastille du menu
 // ============================================================
@@ -25,8 +28,14 @@
     // ============================================================
     // 1. Outils
     // ============================================================
-    const NOMS_SANCTIONS = { avertissement: "Avertissement", suspension: "Suspension", bannissement: "Bannissement" };
-    const TONS_SANCTIONS = { avertissement: "attention", suspension: "attention", bannissement: "alerte" };
+    const NOMS_SANCTIONS = {
+        avertissement: "Avertissement",
+        suspension: "Suspension",
+        restriction: "Restriction",
+        suppression: "Contenu supprimé",
+        bannissement: "Bannissement"
+    };
+    const TONS_SANCTIONS = { avertissement: "attention", suspension: "attention", restriction: "attention", suppression: "alerte", bannissement: "alerte" };
     const DUREES = [["24h", "24 heures"], ["7j", "7 jours"], ["30j", "30 jours"], ["indefinie", "Sans date de fin"]];
     // La zone où s'affiche la file des demandes d'examen (voir surLaListe) : { zone, allerMembre }.
     let fileCourante = null;
@@ -100,6 +109,23 @@
                     return el("option", { value: choix[0] }, choix[1]);
                 }));
                 saisie.value = champ.valeur || champ.options[0][0];
+            } else if (champ.type === "cases") {
+                // Un groupe de cases à cocher : sa valeur est la liste des cases cochées.
+                saisie = el("div", { classe: "adm-cases", role: "group", "aria-labelledby": identifiant + "-libelle", id: identifiant }, champ.options.map(function (choix, rang) {
+                    const identifiantCase = identifiant + "-" + rang;
+                    const caseACocher = el("input", { type: "checkbox", id: identifiantCase, value: choix[0] });
+                    caseACocher.checked = champ.cochees ? champ.cochees.indexOf(choix[0]) !== -1 : false;
+                    return el("label", { classe: "adm-case", for: identifiantCase }, [caseACocher, el("span", null, choix[1])]);
+                }));
+                Object.defineProperty(saisie, "value", {
+                    get: function () {
+                        return Array.prototype.filter.call(saisie.querySelectorAll("input"), function (caseACocher) {
+                            return caseACocher.checked;
+                        }).map(function (caseACocher) {
+                            return caseACocher.value;
+                        });
+                    }
+                });
             } else if (champ.type === "textarea") {
                 saisie = el("textarea", { classe: "adm-champ adm-fenetre-texte", id: identifiant, name: champ.nom, rows: "4", maxlength: String(champ.max || 500), placeholder: champ.placeholder || "" });
             } else {
@@ -127,7 +153,7 @@
                 majCompteur();
             }
             lignes.push(el("div", { classe: "adm-fenetre-ligne" }, [
-                el("label", { for: identifiant }, champ.libelle),
+                champ.type === "cases" ? el("span", { classe: "adm-fenetre-libelle", id: identifiant + "-libelle" }, champ.libelle) : el("label", { for: identifiant }, champ.libelle),
                 saisie,
                 champ.aide || compteur ? el("div", { classe: "adm-fenetre-sous" }, [champ.aide ? el("span", { classe: "adm-doux" }, champ.aide) : null, compteur]) : null
             ]));
@@ -287,8 +313,15 @@
             fenetreSanction("avertissement");
         }
 
+        function libelleFonction(cle) {
+            const trouvee = donnees.fonctions.filter(function (fonction) {
+                return fonction.cle === cle;
+            })[0];
+            return trouvee ? trouvee.libelle : cle;
+        }
+
         function fenetreSanction(type) {
-            const avecDuree = type === "suspension";
+            const avecDuree = type === "suspension" || type === "restriction";
             const champs = [
                 {
                     nom: "motif",
@@ -299,8 +332,18 @@
                     }))
                 }
             ];
+            if (type === "restriction") {
+                champs.push({
+                    nom: "fonctions",
+                    type: "cases",
+                    libelle: "Fonctionnalités à retirer",
+                    options: donnees.fonctions.map(function (fonction) {
+                        return [fonction.cle, fonction.libelle];
+                    })
+                });
+            }
             if (avecDuree) {
-                champs.push({ nom: "duree", type: "select", libelle: "Durée", options: DUREES, valeur: "24h" });
+                champs.push({ nom: "duree", type: "select", libelle: "Durée", options: DUREES, valeur: type === "restriction" ? "7j" : "24h" });
             }
             champs.push({
                 nom: "message",
@@ -316,10 +359,11 @@
             const intros = {
                 avertissement: "Le membre verra une fenêtre à sa prochaine visite et devra cliquer sur « J'ai compris ». Il reçoit aussi une notification. Aucun mot de passe n'est demandé.",
                 suspension: "Le membre ne pourra plus rien faire sur le site jusqu'à la fin de la suspension, et ses connexions en direct sont coupées. Il pourra demander un examen.",
+                restriction: "Le membre garde l'accès au site, mais perd les fonctionnalités cochées jusqu'à la fin de la restriction. Il voit le détail dans son tableau de bord et peut faire appel.",
                 bannissement: "Son e-mail (avec ses variantes) et son compte de réseau social ne pourront plus servir à créer un compte. Seul le propriétaire peut lever un bannissement."
             };
-            const noms = { avertissement: "Envoyer un avertissement à ", suspension: "Suspendre ", bannissement: "Bannir " };
-            const boutons = { avertissement: "Envoyer l'avertissement", suspension: "Suspendre le compte", bannissement: "Bannir définitivement" };
+            const noms = { avertissement: "Envoyer un avertissement à ", suspension: "Suspendre ", restriction: "Restreindre le compte de ", bannissement: "Bannir " };
+            const boutons = { avertissement: "Envoyer l'avertissement", suspension: "Suspendre le compte", restriction: "Restreindre le compte", bannissement: "Bannir définitivement" };
             ouvrirFenetre({
                 titre: noms[type] + prenom,
                 intro: intros[type],
@@ -329,6 +373,9 @@
                 controler: function (valeurs) {
                     if (!valeurs.motif) {
                         return "Choisis un motif.";
+                    }
+                    if (type === "restriction" && !valeurs.fonctions.length) {
+                        return "Coche au moins une fonctionnalité à retirer.";
                     }
                     const taille = valeurs.message.trim().length;
                     if (taille < donnees.limites.message[0] || taille > donnees.limites.message[1]) {
@@ -341,6 +388,9 @@
                     if (avecDuree) {
                         corps.duree = valeurs.duree;
                     }
+                    if (type === "restriction") {
+                        corps.fonctions = valeurs.fonctions;
+                    }
                     if (type !== "avertissement") {
                         corps.mot_de_passe = valeurs.mot_de_passe;
                     }
@@ -348,19 +398,108 @@
                 },
                 apres: function (reponse) {
                     const mail = reponse.sanction && reponse.sanction.email_envoye === 0 ? " L'e-mail n'a pas pu partir : le membre le verra à sa prochaine visite." : "";
-                    const faits = { avertissement: "Avertissement envoyé à ", suspension: "Compte suspendu : ", bannissement: "Compte banni : " };
+                    const faits = { avertissement: "Avertissement envoyé à ", suspension: "Compte suspendu : ", restriction: "Compte restreint : ", bannissement: "Compte banni : " };
                     actualiser(faits[type] + prenom + "." + mail);
                 }
             });
         }
 
+        async function retirerContenu() {
+            let contenus;
+            try {
+                contenus = await lire("/api/admin/membres/" + membre.id + "/contenus");
+            } catch (erreur) {
+                actualiser("Impossible de charger les contenus de " + prenom + ". Réessaie dans un instant.");
+                return;
+            }
+            const options = [["", "Choisis un contenu…"]];
+            contenus.prompts.forEach(function (prompt) {
+                options.push(["prompt:" + prompt.id, "Prompt · " + prompt.titre]);
+            });
+            contenus.videos.forEach(function (video) {
+                options.push(["video:" + video.id, "Vidéo · " + video.titre]);
+            });
+            if (options.length === 1) {
+                actualiser(prenom + " n'a publié ni prompt ni vidéo.");
+                return;
+            }
+            ouvrirFenetre({
+                titre: "Retirer un contenu de " + prenom,
+                intro: el("div", null, [
+                    el("p", null, "Le contenu est supprimé tout de suite. Une copie reste visible par le membre dans son tableau de bord, avec la règle concernée."),
+                    el("p", null, "Si le membre fait appel et que tu acceptes, seule la sanction est levée : le contenu n'est jamais remis en ligne.")
+                ]),
+                champs: [
+                    { nom: "contenu", type: "select", libelle: "Contenu à supprimer", options: options },
+                    {
+                        nom: "motif",
+                        type: "select",
+                        libelle: "Motif",
+                        options: [["", "Choisis un motif…"]].concat(donnees.motifs.map(function (motif) {
+                            return [motif.cle, motif.libelle];
+                        }))
+                    },
+                    {
+                        nom: "message",
+                        type: "textarea",
+                        libelle: "Message pour le membre",
+                        aide: "Il le lira tel quel (et le recevra par e-mail s'il a une adresse).",
+                        max: donnees.limites.message[1],
+                        placeholder: "Explique simplement pourquoi ce contenu ne respecte pas la règle."
+                    },
+                    champMotDePasse()
+                ],
+                bouton: "Supprimer le contenu",
+                ton: "danger",
+                controler: function (valeurs) {
+                    if (!valeurs.contenu) {
+                        return "Choisis le contenu à supprimer.";
+                    }
+                    if (!valeurs.motif) {
+                        return "Choisis un motif.";
+                    }
+                    const taille = valeurs.message.trim().length;
+                    if (taille < donnees.limites.message[0] || taille > donnees.limites.message[1]) {
+                        return "Écris un message de " + donnees.limites.message[0] + " à " + donnees.limites.message[1] + " caractères.";
+                    }
+                    return controleMotDePasse(valeurs);
+                },
+                envoyer: function (valeurs) {
+                    const morceaux = valeurs.contenu.split(":");
+                    return envoyer("/api/admin/membres/" + membre.id + "/contenu/retirer", {
+                        objet: morceaux[0],
+                        contenu_id: Number(morceaux[1]),
+                        motif: valeurs.motif,
+                        message: valeurs.message.trim(),
+                        mot_de_passe: valeurs.mot_de_passe
+                    });
+                },
+                apres: function () {
+                    actualiser("Contenu supprimé. " + prenom + " a été prévenu et peut faire appel.");
+                }
+            });
+        }
+
         function lever(sanction) {
-            const actionLever = sanction.type === "avertissement" ? "Retirer l'avertissement" : sanction.type === "bannissement" ? "Lever le bannissement" : "Lever la suspension";
+            const actionLever = {
+                avertissement: "Retirer l'avertissement",
+                bannissement: "Lever le bannissement",
+                restriction: "Lever la restriction",
+                suppression: "Lever la sanction"
+            }[sanction.type] || "Lever la suspension";
+            let intro = prenom + " pourra de nouveau utiliser le site tout de suite.";
+            if (sanction.type === "avertissement") {
+                intro = "L'avertissement disparaît de ce que voit le membre (s'il ne l'a pas encore lu, il ne s'affichera pas). Il reste dans l'historique ci-dessous.";
+            } else if (sanction.type === "bannissement") {
+                intro += " Ses adresses sont débloquées pour l'inscription.";
+            } else if (sanction.type === "restriction") {
+                intro = prenom + " retrouve toutes les fonctionnalités retirées, tout de suite.";
+            } else if (sanction.type === "suppression") {
+                intro = "La sanction est levée, mais le contenu supprimé n'est pas remis en ligne.";
+            }
             ouvrirFenetre({
                 titre: actionLever,
-                intro: sanction.type === "avertissement"
-                    ? "L'avertissement disparaît de ce que voit le membre (s'il ne l'a pas encore lu, il ne s'affichera pas). Il reste dans l'historique ci-dessous."
-                    : prenom + " pourra de nouveau utiliser le site tout de suite." + (sanction.type === "bannissement" ? " Ses adresses sont débloquées pour l'inscription." : ""),
+                intro: intro,
                 champs: [champMotDePasse()],
                 bouton: actionLever,
                 controler: controleMotDePasse,
@@ -368,7 +507,7 @@
                     return envoyer("/api/admin/membres/" + membre.id + "/lever", { sanction_id: sanction.id, mot_de_passe: valeurs.mot_de_passe });
                 },
                 apres: function () {
-                    actualiser(sanction.type === "avertissement" ? "Avertissement retiré." : "Sanction levée : " + prenom + " peut de nouveau utiliser le site.");
+                    actualiser(sanction.type === "avertissement" ? "Avertissement retiré." : "Sanction levée pour " + prenom + ".");
                 }
             });
         }
@@ -380,20 +519,48 @@
                 type: "textarea",
                 libelle: "Réponse au membre (facultatif)",
                 max: donnees.limites.reponse,
-                placeholder: accepter ? "Ex. : Merci pour ces précisions, ta suspension est levée." : "Ex. : Les éléments donnés ne suffisent pas pour lever la suspension."
+                placeholder: accepter ? "Ex. : Merci pour ces précisions, ta sanction est levée." : "Ex. : Les éléments donnés ne suffisent pas pour lever la sanction."
             }];
+            const sanction = examen.sanction || { type: "suspension", fonctions: [] };
+            const restriction = sanction.type === "restriction" && sanction.fonctions.length > 0;
+            if (accepter && restriction) {
+                champs.unshift({
+                    nom: "rendues",
+                    type: "cases",
+                    libelle: "Fonctionnalités à rendre au membre",
+                    options: sanction.fonctions.map(function (cle) {
+                        return [cle, libelleFonction(cle)];
+                    }),
+                    cochees: sanction.fonctions,
+                    aide: "Celles que tu ne coches pas restent restreintes."
+                });
+            }
             if (accepter) {
                 champs.push(champMotDePasse());
+            }
+            const maintenue = { suspension: "La suspension", restriction: "La restriction", suppression: "La sanction", avertissement: "L'avertissement", bannissement: "Le bannissement" }[sanction.type] || "La sanction";
+            let introAccepter = maintenue + " est levée immédiatement et le membre est prévenu par e-mail s'il en a un.";
+            if (restriction) {
+                introAccepter = "Tu choisis quelles fonctionnalités sont rendues. Si tu les rends toutes, la restriction est levée ; sinon elle continue pour les autres.";
+            } else if (sanction.type === "suppression") {
+                introAccepter = "La sanction est levée, mais le contenu supprimé n'est pas remis en ligne : s'il enfreint vraiment la règle, il reste supprimé.";
             }
             ouvrirFenetre({
                 titre: accepter ? "Accepter la demande de " + prenom : "Refuser la demande de " + prenom,
                 intro: accepter
-                    ? "La suspension est levée immédiatement et le membre est prévenu par e-mail s'il en a un."
-                    : "La suspension est maintenue. Le membre verra ta réponse et pourra refaire une demande après 24 heures.",
+                    ? introAccepter
+                    : maintenue + " est maintenue. Le membre verra ta réponse et pourra refaire une demande après 24 heures.",
                 champs: champs,
-                bouton: accepter ? "Accepter et lever la suspension" : "Refuser la demande",
+                bouton: accepter ? (restriction ? "Accepter la demande" : "Accepter et lever la sanction") : "Refuser la demande",
                 ton: accepter ? "" : "danger",
-                controler: accepter ? controleMotDePasse : null,
+                controler: accepter
+                    ? function (valeurs) {
+                        if (restriction && !valeurs.rendues.length) {
+                            return "Coche au moins une fonctionnalité à rendre, ou refuse la demande.";
+                        }
+                        return controleMotDePasse(valeurs);
+                    }
+                    : null,
                 envoyer: function (valeurs) {
                     const corps = { decision: decision };
                     if (valeurs.reponse.trim()) {
@@ -401,11 +568,14 @@
                     }
                     if (accepter) {
                         corps.mot_de_passe = valeurs.mot_de_passe;
+                        if (restriction) {
+                            corps.rendues = valeurs.rendues;
+                        }
                     }
                     return envoyer("/api/admin/examens/" + examen.id + "/decision", corps);
                 },
                 apres: function () {
-                    actualiser(accepter ? "Demande acceptée : la suspension est levée." : "Demande refusée : la suspension est maintenue.");
+                    actualiser(accepter ? "Demande acceptée : " + maintenue.toLowerCase() + " est levée (ou allégée)." : "Demande refusée : " + maintenue.toLowerCase() + " est maintenue.");
                     majCompteurExamens();
                 }
             });
@@ -485,6 +655,22 @@
             ]);
         }
 
+        // Les fonctionnalités retirées en ce moment (sous la ligne d'état), s'il y en a.
+        function ligneRestrictions() {
+            if (!donnees.restrictions || !donnees.restrictions.length) {
+                return null;
+            }
+            const noms = [];
+            donnees.restrictions.forEach(function (restriction) {
+                restriction.fonctions.forEach(function (cle) {
+                    if (noms.indexOf(libelleFonction(cle)) === -1) {
+                        noms.push(libelleFonction(cle));
+                    }
+                });
+            });
+            return el("p", { classe: "adm-mod-statut", "data-etat": "restreint" }, [badge("Restreint", "attention"), " Retiré : " + noms.join(", ") + "."]);
+        }
+
         function boutonsActions() {
             const droits = donnees.droits;
             const etat = donnees.statut.etat;
@@ -494,6 +680,12 @@
             }
             if (droits.suspendre && etat === "actif") {
                 actions.push(bouton("Suspendre…", function () { fenetreSanction("suspension"); }));
+            }
+            if (droits.restreindre && etat !== "banni") {
+                actions.push(bouton("Restreindre…", function () { fenetreSanction("restriction"); }));
+            }
+            if (droits.retirer_contenu && etat !== "banni") {
+                actions.push(bouton("Retirer un contenu…", retirerContenu));
             }
             if (droits.bannir && etat !== "banni") {
                 actions.push(bouton("Bannir…", function () { fenetreSanction("bannissement"); }, "danger"));
@@ -535,8 +727,14 @@
 
         function carteSanction(sanction) {
             const details = [];
-            if (sanction.type === "suspension") {
+            if (sanction.type === "suspension" || sanction.type === "restriction") {
                 details.push(sanction.fin_le ? "Jusqu'au " + dateComplete(sanction.fin_le) : "Sans date de fin");
+            }
+            if (sanction.type === "restriction") {
+                details.push("Retiré : " + sanction.fonctions.map(libelleFonction).join(", "));
+            }
+            if (sanction.type === "suppression" && sanction.contenu) {
+                details.push((sanction.objet === "video" ? "Vidéo" : "Prompt") + " supprimé : « " + sanction.contenu.titre + " »");
             }
             if (sanction.type === "avertissement" && !sanction.leve_le) {
                 details.push(sanction.compris_le ? "Lu par le membre " + ilYa(sanction.compris_le) : "Pas encore lu");
@@ -569,7 +767,7 @@
             const actions = boutonsActions();
             const attentes = donnees.examens.filter(function (examen) { return examen.statut === "attente"; });
             const anciens = donnees.examens.filter(function (examen) { return examen.statut !== "attente"; });
-            const droitsSensibles = donnees.droits.suspendre || donnees.droits.bannir || donnees.droits.supprimer || donnees.droits.nommer || donnees.droits.retirer;
+            const droitsSensibles = donnees.droits.suspendre || donnees.droits.restreindre || donnees.droits.retirer_contenu || donnees.droits.bannir || donnees.droits.supprimer || donnees.droits.nommer || donnees.droits.retirer;
 
             vider(conteneur);
             ajouter(conteneur, el("section", { classe: "adm-panneau adm-moderation", "aria-labelledby": "adm-mod-titre" }, [
@@ -578,6 +776,7 @@
                     el("span", { classe: "adm-panneau-aide" }, "Actions notées dans le journal")
                 ]),
                 ligneStatut(),
+                ligneRestrictions(),
                 retour ? el("p", { classe: "adm-mod-retour", role: "status" }, retour) : el("p", { classe: "adm-mod-retour", role: "status", hidden: true }),
                 actions.length ? el("div", { classe: "adm-mod-boutons" }, actions) : (donnees.raison ? el("p", { classe: "adm-doux" }, donnees.raison) : null),
                 droitsSensibles && !donnees.a_mot_de_passe

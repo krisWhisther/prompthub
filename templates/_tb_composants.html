@@ -1,0 +1,104 @@
+{# ============================================================
+   Les petits éléments des pages du tableau de bord et des pages de règles :
+   - ic("nom")                    une icône dessinée en traits (24 x 24) ;
+   - ligne(...)                   une ligne cliquable : icône, titre, sous-titre, flèche ;
+   - date(iso, texte, format)     une date que tableau-bord.js remet à l'heure de l'appareil.
+   Utilisation : {% from "_tb_composants.html" import ic, ligne, date %}
+   ============================================================ #}
+{% macro ic(nom) -%}
+<svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    {%- if nom == "chevron" -%}
+        <path d="M9 5l7 7-7 7"/>
+    {%- elif nom == "retour" -%}
+        <path d="M15 5l-7 7 7 7"/>
+    {%- elif nom == "alerte" -%}
+        <path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17.2v.1"/>
+    {%- elif nom == "moins" -%}
+        <circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>
+    {%- elif nom == "coche" -%}
+        <circle cx="12" cy="12" r="9"/><path d="M8.2 12.4l2.5 2.5 5-5.4"/>
+    {%- elif nom == "croix-cercle" -%}
+        <circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>
+    {%- elif nom == "document" -%}
+        <path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4"/><path d="M9.5 12h5M9.5 15.5h5"/>
+    {%- elif nom == "decision" -%}
+        <circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/><path d="M8.5 11h5"/>
+    {%- elif nom == "aide" -%}
+        <circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.9"/><path d="M12 16.8v.2"/>
+    {%- elif nom == "bouclier" -%}
+        <path d="M12 3.5l7 2.6v5.4c0 4.4-2.9 7.5-7 9-4.1-1.5-7-4.6-7-9V6.1z"/>
+    {%- elif nom == "enveloppe" -%}
+        <rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/>
+    {%- elif nom == "appel" -%}
+        <path d="M5 20V4"/><path d="M5 5h12l-2.5 4L17 13H5"/>
+    {%- elif nom == "tableau" -%}
+        <rect x="3.5" y="3.5" width="7" height="9" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.8"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.8"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.8"/>
+    {%- elif nom == "video" -%}
+        <rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M10.5 9.5l4 2.5-4 2.5z"/>
+    {%- elif nom == "prompt" -%}
+        <path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>
+    {%- elif nom == "interdit" -%}
+        <circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>
+    {%- elif nom == "horloge" -%}
+        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+    {%- elif nom == "historique" -%}
+        <path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5v4h4"/><path d="M12 8v4.5l3 1.8"/>
+    {%- elif nom == "coeur" -%}
+        <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>
+    {%- elif nom == "commentaire" -%}
+        <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 20.5l1.6-5.4A8.5 8.5 0 1 1 21 11.5z"/>
+    {%- elif nom == "etoile" -%}
+        <path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>
+    {%- elif nom == "copier" -%}
+        <rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.2a2 2 0 0 0-2-2H6.2a2 2 0 0 0-2 2v7.3a2 2 0 0 0 2 2h2.3"/>
+    {%- elif nom == "idee" -%}
+        <path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>
+    {%- elif nom == "etincelle" -%}
+        <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>
+    {%- elif nom == "publier" -%}
+        <path d="M12 16V5"/><path d="M7.5 9.5L12 5l4.5 4.5"/><path d="M5 19.5h14"/>
+    {%- elif nom == "statistiques" -%}
+        <path d="M5 20V11M12 20V5M19 20v-7"/>
+    {%- elif nom == "utilisateur" -%}
+        <circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-4 4-6 7.5-6s6.7 2 7.5 6"/>
+    {%- elif nom == "croix" -%}
+        <path d="M6 6l12 12M18 6L6 18"/>
+    {%- elif nom == "cadenas" -%}
+        <rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>
+    {%- elif nom == "livre-ouvert" -%}
+        <path d="M12 6.5C10.5 5 8 4.5 4.5 4.5V18c3.5 0 6 .5 7.5 2 1.5-1.5 4-2 7.5-2V4.5C16 4.5 13.5 5 12 6.5z"/><path d="M12 6.5V20"/>
+    {%- endif -%}
+</svg>
+{%- endmacro %}
+
+{# Une date : le texte vient du serveur (en heure universelle), tableau-bord.js le remplace par l'heure locale.
+   format : "jour" (17 juin 2026), "heure" (17 juin 2026 à 08:30), "court" (17 juin). #}
+{% macro date(iso, texte, format="jour") -%}
+<time class="tb-date" datetime="{{ iso }}" data-format="{{ format }}">{{ texte }}</time>
+{%- endmacro %}
+
+{# Une ligne cliquable. href vide = ligne non cliquable. ton : "attention", "succes", "erreur" (couleur de l'icône).
+   badge : un petit mot à droite (« Actif », « Restreint »), badge_ton sa couleur. #}
+{% macro ligne(href, icone, titre, sous="", ton="", marque="", badge="", badge_ton="") -%}
+{%- if href -%}<a class="tb-ligne" href="{{ href }}"{% if marque %} data-marque="{{ marque }}"{% endif %}>{%- else -%}<div class="tb-ligne tb-ligne-inerte"{% if marque %} data-marque="{{ marque }}"{% endif %}>{%- endif -%}
+    <span class="tb-ligne-icone"{% if ton %} data-ton="{{ ton }}"{% endif %}>{{ ic(icone) }}</span>
+    <span class="tb-ligne-textes">
+        <span class="tb-ligne-titre">{{ titre }}</span>
+        {%- if sous %}<span class="tb-ligne-sous">{{ sous }}</span>{% endif %}
+    </span>
+    {%- if badge %}<span class="tb-badge"{% if badge_ton %} data-ton="{{ badge_ton }}"{% endif %}>{{ badge }}</span>{% endif %}
+    {%- if href %}<span class="tb-ligne-fleche">{{ ic("chevron") }}</span>{% endif %}
+{%- if href -%}</a>{%- else -%}</div>{%- endif -%}
+{%- endmacro %}
+
+{# Une décision dans une liste (historique, catégories de problèmes). d vient de tableau_bord.py. #}
+{% macro decision(d) -%}
+<a class="tb-ligne" href="/tableau-de-bord/sanction/{{ d.id }}">
+    <span class="tb-ligne-icone" data-ton="{{ 'attention' if d.etat.cle == 'en_cours' else 'succes' }}">{{ ic(d.icone) }}</span>
+    <span class="tb-ligne-textes">
+        <span class="tb-ligne-titre">{{ d.titre_court }} · {{ d.motif }}</span>
+        <span class="tb-ligne-sous">{{ d.cree_le|jour_fr }} · {{ d.etat.texte }}{% if d.etat.date %} {{ d.etat.date|jour_fr }}{% endif %}</span>
+    </span>
+    <span class="tb-ligne-fleche">{{ ic("chevron") }}</span>
+</a>
+{%- endmacro %}

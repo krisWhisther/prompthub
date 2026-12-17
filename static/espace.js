@@ -174,6 +174,9 @@
     }
 
     async function copier(texte, bouton) {
+        if (window.PromptHub && window.PromptHub.copieRestreinte && window.PromptHub.copieRestreinte(bouton)) {
+            return;
+        }
         const ancien = bouton.textContent;
         try {
             await navigator.clipboard.writeText(texte);

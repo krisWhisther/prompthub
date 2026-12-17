@@ -1,0 +1,112 @@
+{% extends "tb_base.html" %}
+{% from "_tb_composants.html" import ic, ligne, date, decision with context %}
+{# « Le profil rencontre des problèmes » : l'état du profil, les problèmes par catégorie, les fonctionnalités. #}
+{% block titre %}Santé du profil{% endblock %}
+{% block entete %}Santé du profil{% endblock %}
+
+{% block contenu %}
+
+<section class="tb-statut">
+    <span class="tb-statut-avatar">
+        <span class="tb-avatar" style="--teinte: {{ teinte }};" aria-hidden="true">{{ initiale }}</span>
+        <span class="tb-statut-marque" data-ton="{{ 'attention' if etat.total else 'succes' }}">{{ ic("moins" if etat.total else "coche") }}</span>
+    </span>
+    <h2 class="tb-statut-titre">{{ pseudo }}</h2>
+    {% if etat.total %}
+    <p class="tb-statut-sous">Le profil rencontre des problèmes</p>
+    <p class="tb-statut-texte">Ton profil requiert ton attention. Découvre comment tu peux résoudre les problèmes et éviter une restriction.</p>
+    {% else %}
+    <p class="tb-statut-sous">Le profil est en règle</p>
+    <p class="tb-statut-texte">Aucune décision n'est en cours. Continue à respecter nos règles pour garder toutes les fonctionnalités.</p>
+    {% endif %}
+</section>
+
+{% set contenu_cat = categories | selectattr("cle", "equalto", "contenu") | list %}
+{% set compte_cat = categories | rejectattr("cle", "equalto", "contenu") | list %}
+
+{% if contenu_cat %}
+<section class="tb-bloc">
+    <h2 class="tb-section-titre">Problèmes liés à ton contenu</h2>
+    <div class="tb-liste">
+        {% for c in contenu_cat %}{{ ligne(c.lien, c.icone, c.titre, c.resume, ton="attention") }}{% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if compte_cat %}
+<section class="tb-bloc">
+    <h2 class="tb-section-titre">Problèmes liés à ton compte</h2>
+    <div class="tb-liste">
+        {% for c in compte_cat %}{{ ligne(c.lien, c.icone, c.titre, c.resume, ton="attention") }}{% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="tb-bloc">
+    <h2 class="tb-section-titre">Fonctionnalités du profil</h2>
+    <p class="tb-section-sous">Pour utiliser ces fonctionnalités, tu dois éviter d'enfreindre les règles.</p>
+    <div class="tb-liste">
+        {% for f in etat.fonctions %}
+        {{ ligne("/tableau-de-bord/fonction/" ~ f.cle, f.icone, f.nom,
+                 ("Restreint jusqu'au " ~ (f.jusqua|jour_fr)) if (not f.actif and f.jusqua) else ("Restreint, sans date de fin" if not f.actif else ""),
+                 ton="succes" if f.actif else "attention",
+                 badge="Actif" if f.actif else "Restreint", badge_ton="succes" if f.actif else "attention") }}
+        {% endfor %}
+    </div>
+</section>
+
+<section class="tb-bloc">
+    <h2 class="tb-section-titre">Historique</h2>
+    <div class="tb-liste">
+        {{ ligne("/tableau-de-bord/historique", "historique", "Historique des décisions",
+                 (nombre_decisions ~ " décision" ~ ("s" if nombre_decisions > 1 else "") ~ ", même levées ou terminées") if nombre_decisions else "Aucune décision pour le moment") }}
+    </div>
+</section>
+
+<section class="tb-bloc">
+    <h2 class="tb-section-titre">En savoir plus</h2>
+    <p class="tb-section-sous">Consulte nos règles et obtiens des conseils pour publier du contenu de qualité.</p>
+    <div class="tb-carrousel">
+        {% for carte in cartes %}
+        <a class="tb-carte-savoir" href="{{ carte.lien }}">
+            <span class="tb-carte-savoir-image">{{ ic(carte.icone) }}</span>
+            <span class="tb-carte-savoir-titre">{{ carte.titre }}</span>
+        </a>
+        {% endfor %}
+    </div>
+    <div class="tb-liste">
+        {{ ligne("/regles", "livre-ouvert", "Toutes les règles d'usage et de confidentialité", "Conditions d'utilisation, confidentialité et règles de la communauté") }}
+    </div>
+</section>
+
+<section class="tb-bloc tb-avis">
+    <h2 class="tb-section-titre">Donne-nous ton avis</h2>
+    <p class="tb-section-sous">Dans quelle mesure es-tu satisfait ou insatisfait de l'aide que tu as reçue par rapport à ton problème ?</p>
+    <button class="tb-bouton tb-bouton-principal" type="button" data-ouvrir-avis>Donner mon avis</button>
+</section>
+
+<dialog class="tb-fenetre" id="tb-avis" aria-labelledby="tb-avis-titre" data-max="{{ avis_max }}">
+    <form class="tb-formulaire" id="tb-avis-formulaire" novalidate>
+        <h2 id="tb-avis-titre">Donne-nous ton avis</h2>
+        <p>Dans quelle mesure es-tu satisfait ou insatisfait de l'aide que tu as reçue par rapport à ton problème ?</p>
+        <fieldset class="tb-notes">
+            <legend class="tb-visuellement-cache">Ta satisfaction</legend>
+            {% for valeur, libelle in [(1, "Très insatisfait"), (2, "Insatisfait"), (3, "Neutre"), (4, "Satisfait"), (5, "Très satisfait")] %}
+            <label class="tb-note">
+                <input type="radio" name="note" value="{{ valeur }}">
+                <span class="tb-note-chiffre">{{ valeur }}</span>
+                <span class="tb-note-texte">{{ libelle }}</span>
+            </label>
+            {% endfor %}
+        </fieldset>
+        <label for="tb-avis-commentaire">Un commentaire (facultatif)</label>
+        <textarea id="tb-avis-commentaire" name="commentaire" rows="3" maxlength="{{ avis_max }}"></textarea>
+        <p class="tb-erreur" id="tb-avis-erreur" role="alert"></p>
+        <p class="tb-actions">
+            <button class="tb-bouton tb-bouton-principal" type="submit">Envoyer</button>
+            <button class="tb-bouton tb-bouton-discret" type="button" data-fermer-avis>Annuler</button>
+        </p>
+    </form>
+</dialog>
+
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends "tb_base.html" %}
+{% from "_tb_composants.html" import ic, ligne, date, decision with context %}
+{# Les pages à onglets du tableau de bord : Accueil, Statistiques, Contenu, Historique (+ la liste d'une catégorie). #}
+{% block titre %}{{ titre_page }}{% endblock %}
+
+{% macro tuile(t, lien=true) -%}
+<{{ "a" if lien else "div" }} class="tb-tuile"{% if lien %} href="/tableau-de-bord/statistiques"{% endif %}>
+    <span class="tb-tuile-libelle">{{ ic(t.icone) }}<span>{{ t.libelle }}</span></span>
+    <strong class="tb-tuile-valeur">{{ t.valeur }}</strong>
+    <span class="tb-tuile-variation" data-sens="{{ t.sens }}">
+        {%- if t.sens == "hausse" %}▲ {{ t.pourcentage }} %
+        {%- elif t.sens == "baisse" %}▼ {{ t.pourcentage }} %
+        {%- elif t.sens == "nouveau" %}Nouveau
+        {%- else %}= 0 %{% endif -%}
+    </span>
+    <span class="tb-tuile-note">par rapport aux 30 jours précédents</span>
+</{{ "a" if lien else "div" }}>
+{%- endmacro %}
+
+{% block contenu %}
+
+{% if onglet != "categorie" %}
+<nav class="tb-onglets" aria-label="Sections du tableau de bord">
+    <a href="/tableau-de-bord"{% if onglet == "accueil" %} aria-current="page"{% endif %}>Accueil</a>
+    <a href="/tableau-de-bord/statistiques"{% if onglet == "statistiques" %} aria-current="page"{% endif %}>Statistiques</a>
+    <a href="/tableau-de-bord/contenu"{% if onglet == "contenu" %} aria-current="page"{% endif %}>Contenu</a>
+    <a href="/tableau-de-bord/historique"{% if onglet == "historique" %} aria-current="page"{% endif %}>Historique</a>
+</nav>
+{% endif %}
+
+{% if onglet == "accueil" %}
+
+    {% if etat.total %}
+    <section class="tb-banniere" data-banniere="{{ etat.total }}">
+        <button class="tb-banniere-fermer" type="button" aria-label="Masquer ce message" data-fermer-banniere>{{ ic("croix") }}</button>
+        <span class="tb-banniere-icone">{{ ic("moins") }}</span>
+        <div class="tb-banniere-texte">
+            <h2>Ton profil rencontre des problèmes</h2>
+            <p>Nous avons pris des mesures sur ton profil par précaution : il est possible que ton activité ne respecte pas nos règles.</p>
+            <a class="tb-bouton tb-bouton-principal" href="/tableau-de-bord/etat">Voir les détails</a>
+        </div>
+    </section>
+    {% else %}
+    <section class="tb-banniere tb-banniere-ok">
+        <span class="tb-banniere-icone">{{ ic("coche") }}</span>
+        <div class="tb-banniere-texte">
+            <h2>Ton profil est en règle</h2>
+            <p>Aucune décision n'est en cours. Tu peux utiliser toutes les fonctionnalités de PromptHub.</p>
+            <a class="tb-bouton tb-bouton-discret" href="/tableau-de-bord/etat">Voir la santé du profil</a>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="tb-bloc">
+        <div class="tb-bloc-tete">
+            <div>
+                <h2 class="tb-section-titre">Statistiques</h2>
+                <p class="tb-section-sous">30 derniers jours</p>
+            </div>
+            <a class="tb-lien" href="/tableau-de-bord/statistiques">Voir tout</a>
+        </div>
+        <div class="tb-tuiles">
+            {% for t in tuiles %}{{ tuile(t) }}{% endfor %}
+        </div>
+    </section>
+
+    <section class="tb-bloc">
+        <div class="tb-bloc-tete">
+            <h2 class="tb-section-titre">Interactions</h2>
+            <a class="tb-lien" href="/notifications">Voir tout</a>
+        </div>
+        {% if interactions %}
+        <div class="tb-liste">
+            {% for n in interactions %}
+            <a class="tb-ligne" href="/notifications">
+                <span class="tb-ligne-icone">{{ ic("coeur" if n.type == "favori" else "etoile" if n.type == "note" else "commentaire") }}</span>
+                <span class="tb-ligne-textes">
+                    <span class="tb-ligne-titre">{{ n.acteur }} {{ phrases[n.type] }}</span>
+                    <span class="tb-ligne-sous">{{ n.titre }}</span>
+                </span>
+                <span class="tb-ligne-fleche">{{ ic("chevron") }}</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="tb-vide">Aucune interaction pour le moment. Elles apparaîtront ici quand des membres réagiront à tes prompts.</p>
+        {% endif %}
+    </section>
+
+    <section class="tb-bloc">
+        <h2 class="tb-section-titre">Ton compte</h2>
+        <div class="tb-liste">
+            {{ ligne("/tableau-de-bord/etat", "bouclier", "Santé du profil", "Problèmes, fonctionnalités et conseils", ton="attention" if etat.total else "succes") }}
+            {{ ligne("/tableau-de-bord/historique", "historique", "Historique des décisions", (nombre_decisions ~ " décision" ~ ("s" if nombre_decisions > 1 else "")) if nombre_decisions else "Aucune décision pour le moment") }}
+            {{ ligne("/regles", "livre-ouvert", "Règles d'usage et de confidentialité", "Tout ce qui est permis et ce qui ne l'est pas") }}
+        </div>
+    </section>
+
+{% elif onglet == "statistiques" %}
+
+    <section class="tb-bloc">
+        <h2 class="tb-section-titre">30 derniers jours</h2>
+        <div class="tb-tuiles">
+            {% for t in tuiles %}{{ tuile(t, false) }}{% endfor %}
+        </div>
+    </section>
+    <section class="tb-bloc">
+        <h2 class="tb-section-titre">Depuis ton inscription</h2>
+        <div class="tb-liste">
+            {{ ligne("/tableau-de-bord/contenu", "prompt", totaux.prompts ~ (" prompt publié" if totaux.prompts == 1 else " prompts publiés"), "Dans la bibliothèque") }}
+            {{ ligne("/tableau-de-bord/contenu", "video", totaux.videos ~ (" vidéo partagée" if totaux.videos == 1 else " vidéos partagées"), "Dans « Mes vidéos »") }}
+            {{ ligne("/bibliotheque", "coeur", totaux.favoris ~ (" favori reçu" if totaux.favoris == 1 else " favoris reçus"), "Ajoutés par d'autres membres") }}
+            {{ ligne("/bibliotheque", "commentaire", totaux.commentaires ~ (" commentaire reçu" if totaux.commentaires == 1 else " commentaires reçus"), "Laissés par d'autres membres") }}
+            {{ ligne("/bibliotheque", "etoile", ((totaux.note_moyenne ~ " / 5") if totaux.note_moyenne is not none else "Pas encore de note"), "Note moyenne de tes prompts") }}
+        </div>
+    </section>
+
+{% elif onglet == "contenu" %}
+
+    {% if supprimes %}
+    <section class="tb-bloc">
+        <h2 class="tb-section-titre">Contenus supprimés</h2>
+        <div class="tb-liste">
+            {% for s in supprimes %}
+            {{ ligne("/tableau-de-bord/sanction/" ~ s.id, "video" if s.objet == "video" else "prompt", (s.contenu.titre if s.contenu else libelle_court(s)), libelle_court(s) ~ " le " ~ (s.cree_le|jour_fr) ~ " · " ~ s.motif, ton="attention") }}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="tb-bloc">
+        <div class="tb-bloc-tete">
+            <h2 class="tb-section-titre">Mes prompts</h2>
+            <a class="tb-lien" href="/bibliotheque">Bibliothèque</a>
+        </div>
+        {% if prompts %}
+        <div class="tb-liste">
+            {% for p in prompts %}
+            {{ ligne("/bibliotheque", "prompt", p.titre, (p.cree_le|jour_fr) ~ " · " ~ p.favoris ~ " favori" ~ ("s" if p.favoris != 1 else "") ~ " · " ~ p.commentaires ~ " commentaire" ~ ("s" if p.commentaires != 1 else "") ~ ((" · " ~ p.note ~ " / 5") if p.note is not none else "")) }}
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="tb-vide">Tu n'as pas encore publié de prompt.</p>
+        {% endif %}
+    </section>
+
+    <section class="tb-bloc">
+        <div class="tb-bloc-tete">
+            <h2 class="tb-section-titre">Mes vidéos</h2>
+            <a class="tb-lien" href="/mon-profil/videos">Voir tout</a>
+        </div>
+        {% if videos %}
+        <div class="tb-liste">
+            {% for v in videos %}
+            {{ ligne("/mon-profil/videos", "video", v.titre, v.cree_le|jour_fr) }}
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="tb-vide">Tu n'as pas encore partagé de vidéo.</p>
+        {% endif %}
+    </section>
+
+{% elif onglet == "historique" or onglet == "categorie" %}
+
+    {% if decisions %}
+    <div class="tb-liste">
+        {% for d in decisions %}{{ decision(d) }}{% endfor %}
+    </div>
+    {% else %}
+    <p class="tb-vide">Aucune décision pour le moment. Elles apparaîtront ici, même une fois levées ou terminées.</p>
+    {% endif %}
+    {% if onglet == "historique" %}
+    <p class="tb-petit">Chaque décision reste consultable ici, même après avoir cliqué sur « J'ai compris » et même quand elle est levée ou terminée.</p>
+    {% endif %}
+
+{% endif %}
+
+{% endblock %}

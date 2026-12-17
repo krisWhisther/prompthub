@@ -26,7 +26,9 @@ from messagerie import installer_messagerie
 from espace import enregistrer_espace
 from generateur import enregistrer_generateur
 from admin import enregistrer_admin
-from sanctions import avertissement_en_attente, enregistrer_sanctions, inscription_interdite
+from sanctions import avertissement_en_attente, enregistrer_sanctions, inscription_interdite, restrictions_actives
+from regles import enregistrer_regles
+from tableau_bord import enregistrer_tableau_bord
 
 DOSSIER = Path(__file__).resolve().parent
 CHEMIN_BASE = DOSSIER / "prompthub.db"
@@ -2015,6 +2017,9 @@ def info_session():
                 "ancien_requis": not session.get("mdp_libre"),
                 # Un avertissement pas encore lu : entete.js ouvre la fenêtre « J'ai compris ».
                 "avertissement": avertissement_en_attente(session["utilisateur_id"]),
+                # Les fonctionnalités retirées au membre (publier, videos, generateur, idees, copier) :
+                # entete.js s'en sert pour bloquer le bouton « Copier » avec une explication.
+                "restrictions": restrictions_actives(session["utilisateur_id"]),
             }
         )
     return jsonify({"id": None, "nom_utilisateur": None, "est_admin": False})
@@ -2099,6 +2104,10 @@ enregistrer_generateur(app)
 enregistrer_admin(app, EMAILS_ADMIN, URL_SERVEUR_IDEES)
 # Les sanctions (avertir, suspendre, bannir...) vivent dans sanctions.py.
 enregistrer_sanctions(app, envoyer_email_sanction)
+# Les règles de la communauté (pages /regles, brouillon) vivent dans regles.py.
+enregistrer_regles(app)
+# Le tableau de bord du membre (avertissements, restrictions, appel) vit dans tableau_bord.py.
+enregistrer_tableau_bord(app)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5050)

@@ -1,0 +1,114 @@
+{% extends "tb_base.html" %}
+{% from "_tb_composants.html" import ic, ligne, date, decision with context %}
+{# Trois pages de texte du tableau de bord : une fonctionnalité, « Comment éviter de nouvelles restrictions »,
+   « Comment nous avons pris cette décision ». #}
+{% block titre %}{% if mode == "fonction" %}{{ nom }}{% elif mode == "eviter" %}Éviter de nouvelles restrictions{% else %}Comment nous avons pris cette décision{% endif %}{% endblock %}
+{% block entete %}{{ titre_page }}{% endblock %}
+
+{% block contenu %}
+
+{% if mode == "fonction" %}
+
+<article class="tb-detail">
+    <p class="tb-statut-avatar tb-fonction-icone"><span class="tb-statut-marque tb-grand" data-ton="{{ 'attention' if restriction else 'succes' }}">{{ ic(icone) }}</span></p>
+    <h2 class="tb-titre-page tb-centre">{{ nom }}</h2>
+    <p class="tb-etat tb-centre-flex" data-ton="{{ 'attention' if restriction else 'succes' }}">
+        {{ ic("interdit" if restriction else "coche") }}
+        <span>
+            {%- if restriction and restriction.jusqua %}Restreint jusqu'au {{ date(restriction.jusqua|iso_date, restriction.jusqua|heure_fr, "heure") }}
+            {%- elif restriction %}Restreint, sans date de fin
+            {%- else %}Active{% endif -%}
+        </span>
+    </p>
+    <p class="tb-chapeau tb-centre">{{ description }}</p>
+
+    {% if restriction %}
+    <p class="tb-carte-texte">Cette fonctionnalité t'est retirée à cause d'une décision de l'équipe. Tu peux voir pourquoi, la règle concernée et tes options.</p>
+    <div class="tb-liste">
+        {{ ligne("/tableau-de-bord/sanction/" ~ restriction.sanction_id, "alerte", "Voir les détails de la décision", "Pourquoi, règle concernée et options", ton="attention") }}
+    </div>
+    {% else %}
+    <p class="tb-carte-texte">Pour la garder, évite d'enfreindre nos règles. Si tu as un doute, la page ci-dessous explique ce qui est permis.</p>
+    {% endif %}
+    <div class="tb-liste">
+        {{ ligne("/regles", "livre-ouvert", "Règles d'usage et de confidentialité", "Tout ce qui est permis et ce qui ne l'est pas") }}
+        {{ ligne("/espace/aide", "aide", "Pages d'aide", "Le centre d'aide de PromptHub") }}
+    </div>
+</article>
+
+{% elif mode == "eviter" %}
+
+<article class="tb-detail">
+    <h2 class="tb-titre-page">Comment éviter de nouvelles restrictions</h2>
+    <p class="tb-chapeau">Cette décision concerne la règle « {{ regle.titre }} ». Voici comment éviter que cela se reproduise.</p>
+
+    <section class="tb-bloc">
+        <h3 class="tb-section-titre">Ce que tu peux faire</h3>
+        <ul class="tb-puces tb-puces-grandes">
+            {% for conseil in regle.eviter %}<li>{{ conseil }}</li>{% endfor %}
+        </ul>
+    </section>
+
+    <section class="tb-bloc">
+        <h3 class="tb-section-titre">Si cela se reproduit</h3>
+        <div class="tb-carte">
+            <p class="tb-carte-texte">
+                {%- if sanction.type == "avertissement" -%}
+                Les avertissements s'accumulent dans ton historique : plusieurs avertissements peuvent conduire à une restriction ou à une suspension de ton compte.
+                {%- elif sanction.type == "restriction" -%}
+                Si le problème se répète, la restriction peut être prolongée ou remplacée par une suspension.
+                {%- elif sanction.type == "suspension" -%}
+                Une nouvelle infraction après une suspension peut conduire à un bannissement définitif.
+                {%- elif sanction.type == "suppression" -%}
+                Publier à nouveau un contenu qui enfreint cette règle peut entraîner un avertissement, une restriction ou une suspension.
+                {%- else -%}
+                Cette décision est définitive.
+                {%- endif -%}
+            </p>
+        </div>
+    </section>
+
+    <div class="tb-liste">
+        {{ ligne("/regles/" ~ cle_regle, "livre-ouvert", "Voir la règle", regle.titre) }}
+        {{ ligne("/regles/" ~ cle_regle ~ "/questions", "aide", "Questions et réponses", "Les questions fréquentes sur cette règle") }}
+        {{ ligne("/regles", "document", "Toutes les règles d'usage et de confidentialité", "Conditions d'utilisation, confidentialité et règles de la communauté") }}
+    </div>
+</article>
+
+{% else %}
+
+<article class="tb-detail">
+    <h2 class="tb-titre-page">Comment nous avons pris cette décision</h2>
+    <p class="tb-chapeau">Chez PromptHub, une décision de ce type est prise par une personne de l'équipe, pas par un programme automatique.</p>
+
+    <section class="tb-bloc">
+        <h3 class="tb-section-titre">Les étapes</h3>
+        <ol class="tb-etapes">
+            <li><strong>Un problème est repéré.</strong> Par l'équipe de modération ou, bientôt, grâce à un signalement d'un membre.</li>
+            <li><strong>Un administrateur examine le contenu.</strong> Il le lit et le compare à la règle « {{ regle.titre }} ».</li>
+            <li><strong>Il choisit une mesure proportionnée.</strong> Il tient compte de la gravité et de ton historique : avertissement, suppression d'un contenu, restriction, suspension ou bannissement.</li>
+            <li><strong>Tu es prévenu.</strong> Par une notification, par e-mail et dans ton tableau de bord, avec la raison et la règle concernée.</li>
+            <li><strong>Tu peux réagir.</strong> Tu peux faire appel tant que la décision est en cours : un administrateur relit ta demande.</li>
+        </ol>
+    </section>
+
+    <section class="tb-bloc">
+        <h3 class="tb-section-titre">Cette décision</h3>
+        <dl class="tb-faits">
+            <div><dt>Décision</dt><dd>{{ titre }}</dd></div>
+            <div><dt>Date</dt><dd>{{ date(sanction.cree_le|iso_date, sanction.cree_le|heure_fr, "heure") }}</dd></div>
+            <div><dt>Règle</dt><dd>{{ sanction.motif }}</dd></div>
+            <div><dt>État</dt><dd>{{ etat.texte }}{% if etat.date %} {{ date(etat.date|iso_date, (etat.date|heure_fr) if etat.heure else (etat.date|jour_fr), "heure" if etat.heure else "jour") }}{% endif %}</dd></div>
+        </dl>
+    </section>
+
+    <div class="tb-liste">
+        {{ ligne("/regles/application", "decision", "Application de nos règles", "Comment nous appliquons les règles et les sanctions") }}
+        {{ ligne("/regles/" ~ cle_regle, "livre-ouvert", "Voir la règle", regle.titre) }}
+        {{ ligne("/tableau-de-bord/sanction/" ~ sanction.id ~ "/options", "appel", "Voir les options", "Faire appel et obtenir de l'aide") }}
+    </div>
+</article>
+
+{% endif %}
+
+{% endblock %}

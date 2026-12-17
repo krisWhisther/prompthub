@@ -13,7 +13,8 @@ Le projet est écrit en **Python (Flask)** avec une base **SQLite**, et du HTML,
 - **Espace personnel** : profil, « à propos de moi », vidéos, favoris, notifications.
 - **Administrateur** : modifier ou supprimer n'importe quel prompt ou commentaire.
 - **Tour de contrôle** (page `/admin`, réservée aux administrateurs) : tableau de bord, activité du site en direct, journal de tout ce qui s'y fait (qui, quoi, quand), liste et fiche des membres.
-- **Sanctions** (depuis la fiche d'un membre, dans la tour de contrôle) : avertissement, suspension, bannissement, demande d'examen d'une suspension, nomination d'administrateurs, suppression d'un compte.
+- **Sanctions** (depuis la fiche d'un membre, dans la tour de contrôle) : avertissement, suspension, restriction de fonctionnalités, suppression d'un contenu, bannissement, demande d'examen (appel), nomination d'administrateurs, suppression d'un compte.
+- **Tableau de bord du membre** (page `/tableau-de-bord`, bouton sur le profil et dans le menu) : statistiques, santé du profil, historique de toutes les décisions, détails de chacune, règle concernée, appel. Les **règles d'usage et de confidentialité** (brouillons) sont publiques sur `/regles`.
 
 ## Installation
 
@@ -138,7 +139,7 @@ Connecté avec un compte administrateur, ouvre le menu (la grille en haut à dro
 
 Les tables du journal se créent toutes seules au premier lancement : il n'y a rien à installer.
 
-## Les sanctions : avertir, suspendre, bannir
+## Les sanctions : avertir, suspendre, restreindre, retirer un contenu, bannir
 
 Dans la tour de contrôle, ouvre la vue « Membres » puis la fiche d'un membre : le panneau « Modération » propose les actions auxquelles tu as droit.
 
@@ -146,6 +147,8 @@ Dans la tour de contrôle, ouvre la vue « Membres » puis la fiche d'un membre 
 | --- | --- | --- |
 | Avertir | Une fenêtre s'ouvre à la prochaine visite du membre ; elle ne se ferme qu'avec « J'ai compris ». Il reçoit aussi une notification et un e-mail. | Propriétaire et administrateurs |
 | Suspendre (24 heures, 7 jours, 30 jours ou sans date de fin) | Le membre ne peut plus rien faire sur le site. Après sa connexion, il arrive sur la page « Compte suspendu ! » (motif, message, bouton « Demander un examen »). Ses connexions en direct sont coupées. | Propriétaire et administrateurs |
+| Restreindre (24 heures, 7 jours, 30 jours ou sans date de fin) | Le membre garde son compte mais perd les fonctionnalités que tu coches : publier des prompts, partager des vidéos, le générateur, les idées (outil Java), copier un prompt. Il le voit dans son tableau de bord. | Propriétaire et administrateurs |
+| Retirer un contenu | Supprime un prompt ou une vidéo du membre. Une copie reste visible par lui dans son tableau de bord (aperçu, règle concernée). | Propriétaire et administrateurs |
 | Bannir | Comme une suspension sans fin, sans demande d'examen possible. Son adresse e-mail (avec ses variantes `+quelquechose`, et les points d'une adresse Gmail) et son compte de réseau social ne peuvent plus servir à créer un compte. | Propriétaire |
 | Lever une sanction | La suspension ou le bannissement s'arrête tout de suite. | Propriétaire et administrateurs (suspension) ; propriétaire seul (bannissement) |
 | Nommer ou retirer un administrateur | Donne ou retire l'accès à la tour de contrôle. | Propriétaire |
@@ -155,12 +158,25 @@ Les règles :
 
 - Personne ne peut agir sur son propre compte ni sur celui du propriétaire. Un administrateur nommé ne peut agir que sur des membres ordinaires.
 - Suspendre, bannir, lever, nommer, retirer, supprimer et accepter un examen demandent de **retaper ton mot de passe PromptHub** (5 erreurs en 15 minutes bloquent ces actions un moment). Avertir ne le demande pas. Un compte créé avec un réseau social n'a pas de mot de passe PromptHub : il ne peut donc qu'avertir ou refuser une demande d'examen.
-- Le membre suspendu peut écrire une demande d'examen (10 à 1000 caractères), une à la fois. Si elle est refusée, il peut en refaire une après 24 heures ; si elle est acceptée, la suspension est levée. Les demandes à traiter s'affichent en haut de la liste des membres, avec une pastille sur « Membres » dans le menu.
+- Le membre peut faire appel (10 à 1000 caractères), une demande à la fois, tant que la décision est en cours (avertissement, suspension, restriction ou contenu retiré ; pas pour un bannissement). Si elle est refusée, il peut en refaire une après 24 heures. **Accepter un appel lève seulement la sanction : un contenu supprimé n'est jamais remis en ligne.** Pour une restriction, tu choisis les fonctionnalités rendues ; les autres restent restreintes. Les demandes à traiter s'affichent en haut de la liste des membres, avec une pastille sur « Membres » dans le menu.
+- Une sanction levée (ou terminée) reste consultable dans le tableau de bord du membre, mais il ne peut plus demander d'examen.
+- Le blocage du bouton « Copier » d'un membre restreint se fait dans le navigateur seulement : un texte affiché à l'écran peut toujours être recopié à la main. Les autres restrictions (publier, vidéos, générateur, idées) sont refusées par le serveur.
 - Chaque action est notée dans le journal (catégorie « Administration », gardée sans limite). Sans `email_config.json`, les e-mails envoyés aux membres s'affichent dans le terminal du serveur.
 - Les adresses bannies ne sont pas gardées en clair, seulement une empreinte calculée avec la clé `secret_key.txt` : ne change pas ce fichier, sinon les bannissements existants ne bloqueraient plus les inscriptions.
 - Quand un compte est supprimé, ses sanctions restent dans la base avec son pseudo (sans son numéro de compte) ; ses demandes d'examen sont effacées.
 
-Les tables (`sanctions`, `examens`, `identites_bloquees`) se créent toutes seules au premier lancement.
+Les tables (`sanctions`, `examens`, `identites_bloquees`, `avis_moderation`) se créent toutes seules au premier lancement. La table `sanctions` est reconstruite une fois, automatiquement, pour accepter les nouveaux types (restriction, contenu retiré) : les sanctions existantes sont conservées.
+
+## Le tableau de bord du membre et les règles
+
+| Adresse | Contenu |
+| --- | --- |
+| `/tableau-de-bord` | Accueil : alerte éventuelle, statistiques des 30 derniers jours, interactions. Onglets Statistiques, Contenu, Historique. |
+| `/tableau-de-bord/etat` | Santé du profil : problèmes liés au contenu, fonctionnalités (Actif ou Restreint), historique, « En savoir plus », « Donner mon avis ». |
+| `/tableau-de-bord/sanction/<n>` | Détails d'une décision : pourquoi, règle, message de l'équipe, options. Ouvert aussi depuis la notification. |
+| `/regles` | Les règles de la communauté, conditions d'utilisation et confidentialité (**brouillons**, publics). |
+
+Les textes des règles sont dans `regles.py` (un dictionnaire par règle) : relis-les et complète-les avant la mise en ligne.
 
 ## Mot de passe oublié : un code ou un lien
 
@@ -207,7 +223,9 @@ Tout le contenu du site est dans le fichier `prompthub.db`. Serveur arrêté, co
 | `messagerie.py` | La messagerie (conversations, WebSocket, images). |
 | `espace.py` | L'espace personnel, le menu latéral, les notifications. |
 | `admin.py` | La tour de contrôle : journal d'activité, tableau de bord, direct, liste des membres. |
-| `sanctions.py` | Les sanctions : avertissements, suspensions, bannissements, demandes d'examen, pages « Compte suspendu » et « Compte banni ». |
+| `sanctions.py` | Les sanctions : avertissements, suspensions, restrictions, contenus retirés, bannissements, demandes d'examen, pages « Compte suspendu » et « Compte banni ». |
+| `tableau_bord.py` | Le tableau de bord du membre (pages `/tableau-de-bord/...`, appel, avis). |
+| `regles.py` | Les règles de la communauté, conditions d'utilisation et confidentialité (pages `/regles/...`). |
 | `generateur.py`, `generateur_donnees.py` | Le générateur de prompts : la logique, puis le vocabulaire et les modèles de phrases. |
 | `schema.sql` | La structure de la base de données. |
 | `prompts_depart.sql` | Les prompts ajoutés à la création d'une base neuve. |

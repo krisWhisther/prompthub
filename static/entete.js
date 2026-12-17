@@ -6,6 +6,7 @@
 //   5. état de connexion (profil rond, icônes, panneau)
 //   6. pastille des notifications
 //   7. fenêtres chargées à la demande (changer mon mot de passe, avertissement)
+//   8. restrictions du compte (bouton « Copier » bloqué)    9. démarrage
 // ============================================================
 
 (function () {
@@ -483,12 +484,57 @@
         ouvrirFenetreMotDePasse("reglage", etatSession ? etatSession.ancien_requis : true);
     });
 
-    // ---------- 8. Démarrage ----------
+    // ---------- 8. Restrictions du compte ----------
+    // Quand l'équipe a retiré au membre le droit de copier un prompt, les boutons « Copier » du site appellent
+    // copieRestreinte(bouton) : elle rend true (et explique pourquoi dans une bulle) si la copie est bloquée.
+    // Attention : c'est un blocage côté navigateur seulement. Un texte affiché à l'écran peut toujours être
+    // recopié à la main, aucun site ne peut l'empêcher pour de bon.
+    let bulleRestriction = null;
+    let minuterieBulle = null;
+
+    function afficherBulleRestriction() {
+        if (!bulleRestriction) {
+            bulleRestriction = document.createElement("div");
+            bulleRestriction.className = "bulle-restriction";
+            bulleRestriction.setAttribute("role", "status");
+            const texte = document.createElement("span");
+            texte.textContent = "La copie des prompts est restreinte sur ton compte, le temps de la restriction.";
+            const lien = document.createElement("a");
+            lien.href = "/tableau-de-bord/fonction/copier";
+            lien.textContent = "Voir les détails";
+            bulleRestriction.append(texte, lien);
+            document.body.appendChild(bulleRestriction);
+        }
+        bulleRestriction.classList.add("visible");
+        window.clearTimeout(minuterieBulle);
+        minuterieBulle = window.setTimeout(function () {
+            bulleRestriction.classList.remove("visible");
+        }, 6000);
+    }
+
+    function copieRestreinte(bouton) {
+        const restrictions = (etatSession && etatSession.restrictions) || {};
+        if (!restrictions.copier) {
+            return false;
+        }
+        const ancien = bouton ? bouton.textContent : "";
+        if (bouton) {
+            bouton.textContent = "Copie restreinte";
+            window.setTimeout(function () {
+                bouton.textContent = ancien;
+            }, 1500);
+        }
+        afficherBulleRestriction();
+        return true;
+    }
+
+    // ---------- 9. Démarrage ----------
     window.PromptHub = Object.assign(window.PromptHub || {}, {
         teinte: teinteDepuis,
         initiale: initiale,
         marquerPageActive: marquerPageActive,
-        rafraichirNotifications: rafraichirNotifications
+        rafraichirNotifications: rafraichirNotifications,
+        copieRestreinte: copieRestreinte
     });
 
     marquerPageActive();

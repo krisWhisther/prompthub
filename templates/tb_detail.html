@@ -1,0 +1,118 @@
+{% extends "tb_base.html" %}
+{% from "_tb_composants.html" import ic, ligne, date, decision with context %}
+{# « Détails » d'une décision : pourquoi, la règle, ce qu'il faut savoir, les options. #}
+{% block titre %}Détails{% endblock %}
+{% block entete %}Détails{% endblock %}
+
+{% block contenu %}
+<article class="tb-detail" data-sanction="{{ sanction.id }}">
+
+    <p class="tb-date-haut">{{ date(sanction.cree_le|iso_date, sanction.cree_le|jour_fr, "jour") }}</p>
+    <h2 class="tb-titre-page">{{ titre }}</h2>
+    <p class="tb-etat" data-ton="{{ etat.ton }}">
+        {{ ic("alerte" if etat.cle == "en_cours" else "coche") }}
+        <span>{{ etat.texte }}
+        {%- if etat.date %} {{ date(etat.date|iso_date, (etat.date|heure_fr) if etat.heure else (etat.date|jour_fr), "heure" if etat.heure else "jour") }}{% endif %}</span>
+    </p>
+
+    {% if sanction.type == "avertissement" and sanction.active and not sanction.compris_le %}
+    <div class="tb-lecture">
+        <p>Tu n'as pas encore confirmé avoir lu cet avertissement.</p>
+        <button class="tb-bouton tb-bouton-principal" type="button" data-compris="{{ sanction.id }}">J'ai compris</button>
+    </div>
+    {% endif %}
+
+    <section class="tb-bloc">
+        <h3 class="tb-section-titre">Pourquoi</h3>
+        <div class="tb-carte">
+            <p class="tb-carte-texte">{{ constat }}</p>
+
+            {% if sanction.type == "suppression" %}
+            {% if sanction.contenu %}
+            <div class="tb-apercu">
+                <div class="tb-apercu-auteur">
+                    <span class="tb-avatar tb-avatar-petit" style="--teinte: {{ teinte }};" aria-hidden="true">{{ initiale }}</span>
+                    <span>
+                        <strong>{{ pseudo }}</strong>
+                        <small>{{ sanction.contenu.cree_le|jour_fr }}</small>
+                    </span>
+                </div>
+                <p class="tb-apercu-titre">{{ sanction.contenu.titre }}</p>
+                {% if sanction.contenu.texte %}<p class="tb-apercu-texte">{{ sanction.contenu.texte }}</p>{% endif %}
+                {% if sanction.contenu.categorie or sanction.contenu.tags %}
+                <p class="tb-apercu-meta">{{ sanction.contenu.categorie }}{% if sanction.contenu.tags %} · {{ sanction.contenu.tags | join(", ") }}{% endif %}</p>
+                {% endif %}
+                <p class="tb-apercu-pied">{{ "Tu as partagé cette vidéo sur ton profil." if sanction.objet == "video" else "Tu as publié ce prompt dans la bibliothèque." }}</p>
+            </div>
+            {% else %}
+            <p class="tb-petit">L'aperçu du contenu n'est plus disponible.</p>
+            {% endif %}
+            {% endif %}
+
+            {% if sanction.type == "restriction" %}
+            <ul class="tb-fonctions-liste">
+                {% for cle in sanction.fonctions %}
+                <li>{{ ic("interdit") }}<span>{{ fonctions[cle] }}</span><em>{{ "Restreint" if sanction.active else "Rendu" }}</em></li>
+                {% endfor %}
+            </ul>
+            {% elif sanction.type == "suspension" %}
+            <p class="tb-carte-texte">Pendant la suspension, tu ne peux pas utiliser le site, sauf pour consulter cette page, les règles et le centre d'aide.</p>
+            {% endif %}
+
+            <blockquote class="tb-message">
+                <span class="tb-message-titre">Message de l'équipe</span>
+                <span class="tb-message-texte">{{ sanction.message }}</span>
+            </blockquote>
+
+            <p class="tb-carte-texte">{{ regle.enfreint }}</p>
+            <div class="tb-liste tb-liste-carte">
+                {{ ligne("/regles/" ~ cle_regle, "livre-ouvert", "Voir la règle", regle.titre) }}
+            </div>
+        </div>
+    </section>
+
+    {% if dernier_examen %}
+    <section class="tb-bloc">
+        <h3 class="tb-section-titre">Ton appel</h3>
+        <div class="tb-carte">
+            {% if dernier_examen.statut == "attente" %}
+            <p class="tb-carte-texte"><strong>En cours d'examen.</strong> Un administrateur lira ta demande envoyée le {{ dernier_examen.cree_le|jour_fr }}.</p>
+            {% elif dernier_examen.statut == "accepte" %}
+            <p class="tb-carte-texte"><strong>Appel accepté</strong> le {{ dernier_examen.decide_le|jour_fr }}.</p>
+            <blockquote class="tb-message"><span class="tb-message-titre">Réponse de l'équipe</span><span class="tb-message-texte">{{ dernier_examen.reponse }}</span></blockquote>
+            {% if sanction.type == "suppression" %}<p class="tb-petit">Le contenu supprimé n'est pas remis en ligne : un appel accepté lève seulement la sanction.</p>{% endif %}
+            {% else %}
+            <p class="tb-carte-texte"><strong>Appel refusé</strong> le {{ dernier_examen.decide_le|jour_fr }}.</p>
+            <blockquote class="tb-message"><span class="tb-message-titre">Réponse de l'équipe</span><span class="tb-message-texte">{{ dernier_examen.reponse }}</span></blockquote>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="tb-bloc">
+        <h3 class="tb-section-titre">Ce que tu dois savoir</h3>
+        <div class="tb-liste">
+            {{ ligne("/tableau-de-bord/sanction/" ~ sanction.id ~ "/eviter", "bouclier", "Comment éviter de nouvelles restrictions") }}
+            {{ ligne("/tableau-de-bord/sanction/" ~ sanction.id ~ "/decision", "decision", "Comment nous avons pris cette décision") }}
+        </div>
+    </section>
+
+    <div class="tb-pied-action">
+        <a class="tb-bouton tb-bouton-principal tb-bouton-large" href="/tableau-de-bord/sanction/{{ sanction.id }}/options">Voir les options</a>
+        <p class="tb-petit tb-centre" data-etat-examen="{{ examen.raison or ('ok' if examen.peut_demander else '') }}">
+            {%- if examen.raison == "bannissement" -%}
+            Un bannissement ne peut pas faire l'objet d'une demande d'examen.
+            {%- elif examen.raison == "terminee" -%}
+            Tu ne peux plus demander d'examen.
+            {%- elif examen.raison == "attente" -%}
+            Ta demande d'examen est en cours.
+            {%- elif examen.raison == "delai" -%}
+            Tu pourras refaire une demande à partir du {{ date(examen.reessayer_le, examen.reessayer_le|heure_fr, "heure") }}.
+            {%- else -%}
+            Tu peux faire appel de cette décision.
+            {%- endif -%}
+        </p>
+    </div>
+
+</article>
+{% endblock %}

@@ -734,3 +734,47 @@ button.panneau-lien:focus-visible {
         height: 1.9rem;
     }
 }
+
+/* La bulle « copie restreinte » (voir copieRestreinte dans entete.js). */
+.bulle-restriction {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    left: 1rem;
+    z-index: 90;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 0.85rem 1.1rem;
+    border: 1px solid #e5a21c;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    color: var(--texte);
+    font-size: 0.92rem;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(0.75rem);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.bulle-restriction.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+}
+
+.bulle-restriction a {
+    color: var(--accent-clair);
+    font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bulle-restriction {
+        transition: none;
+    }
+}

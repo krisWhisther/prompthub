@@ -1,0 +1,37 @@
+{% extends "tb_base.html" %}
+{% from "_tb_composants.html" import ic, ligne, date with context %}
+{# Une règle : même présentation que la page « Voir la règle » du tableau de bord (texte dans regles.py). #}
+{% set retour_url = "/regles" %}
+{% set retour_texte = "Toutes les règles" %}
+{% set sans_profil = true %}
+{% block titre %}{{ regle.titre }}{% endblock %}
+{% block entete %}Voir la règle{% endblock %}
+
+{% block contenu %}
+<article class="tb-regle">
+    <p class="tb-surtitre">{{ regle.categorie }}</p>
+    <h2 class="tb-titre-page">{{ regle.titre }}</h2>
+    <p class="tb-chapeau">{{ regle.resume }}</p>
+
+    <h3 class="tb-section-titre">Exemples d'interdictions</h3>
+    <ul class="tb-interdits">
+        {% for interdit in regle.interdits %}
+        <li>{{ ic("croix-cercle") }}<span>{{ interdit }}</span></li>
+        {% endfor %}
+    </ul>
+
+    <p class="tb-precision">{{ regle.precision }}</p>
+
+    <div class="tb-liste">
+        {{ ligne("/regles/conditions#" ~ cle, "document", "Lire en entier", "Conditions d'utilisation") }}
+        {{ ligne("/regles/" ~ cle ~ "/questions", "aide", "Questions et réponses", "Les questions fréquentes sur cette règle") }}
+    </div>
+
+    <aside class="tb-liberte">
+        <h3>{{ liberte.titre }}</h3>
+        <p>{{ liberte.texte }}</p>
+    </aside>
+
+    <p class="tb-brouillon">Brouillon : texte en cours de relecture. Dernière mise à jour : {{ mise_a_jour }}.</p>
+</article>
+{% endblock %}
