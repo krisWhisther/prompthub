@@ -29,6 +29,7 @@ from admin import enregistrer_admin
 from sanctions import avertissement_en_attente, enregistrer_sanctions, inscription_interdite, restrictions_actives
 from regles import enregistrer_regles
 from tableau_bord import enregistrer_tableau_bord
+from signalements import enregistrer_signalements
 
 DOSSIER = Path(__file__).resolve().parent
 CHEMIN_BASE = DOSSIER / "prompthub.db"
@@ -997,6 +998,7 @@ def commentaire_en_dict(ligne, utilisateur_id, est_admin, db):
         "contenu": ligne["contenu"],
         "auteur": ligne["auteur"],
         "auteur_id": ligne["auteur_id"],
+        "est_auteur": ligne["auteur_id"] == utilisateur_id,
         "cree_le": ligne["cree_le"],
         "pour": votes["pour"],
         "contre": votes["contre"],
@@ -2108,6 +2110,8 @@ enregistrer_sanctions(app, envoyer_email_sanction)
 enregistrer_regles(app)
 # Le tableau de bord du membre (avertissements, restrictions, appel) vit dans tableau_bord.py.
 enregistrer_tableau_bord(app)
+# Les signalements et la modération des groupes (file de la tour de contrôle) vivent dans signalements.py.
+enregistrer_signalements(app)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5050)

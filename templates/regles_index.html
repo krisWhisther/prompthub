@@ -31,6 +31,11 @@
         {{ ligne("/regles/mises-a-jour", "historique", textes["mises-a-jour"].titre, textes["mises-a-jour"].resume) }}
     </div>
 
+    <h3 class="tb-section-titre">Un problème à nous signaler ?</h3>
+    <div class="tb-liste">
+        {{ ligne("/regles", "alerte", "Signaler un problème", "Un comportement, un contenu ou un abus à nous faire connaître", signaler="autre") }}
+    </div>
+
     <p class="tb-brouillon">Brouillon : textes en cours de relecture. Dernière mise à jour : {{ mise_a_jour }}.</p>
 </article>
 {% endblock %}

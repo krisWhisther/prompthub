@@ -882,6 +882,8 @@ body.page-espace::before {
 .notif-type.t-sanction { background: #e5a21c; }
 .notif-type.t-sanction_levee { background: var(--succes); }
 .notif-type.t-examen { background: var(--accent); }
+.notif-type.t-signalement { background: var(--succes); }
+.notif-type.t-groupe_modere { background: #e5a21c; }
 
 .notif-corps {
     flex: 1;

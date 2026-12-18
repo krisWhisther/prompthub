@@ -7,6 +7,8 @@
 // Sanctions disponibles : avertir, suspendre, restreindre (retirer des fonctionnalités), retirer un
 // contenu (prompt ou vidéo), bannir. Accepter un appel lève la sanction mais ne remet jamais un
 // contenu en ligne ; pour une restriction, on choisit les fonctionnalités rendues.
+// Le même panneau sert aussi sous un signalement (voir admin-signalements.js, qui l'appelle par
+// window.ModerationAdmin.monter) : la sanction décidée est alors liée au signalement.
 // Contenu : 1. outils   2. envois au serveur   3. fenêtre de confirmation   4. panneau de la
 // fiche   5. branchement sur la fiche   6. liste des membres   7. pastille du menu
 // ============================================================
@@ -95,6 +97,7 @@
     // envoyer(valeurs) -> Promise<{ ok, erreur }>, apres(donnees) quand c'est fait.
     // Un champ : { nom, type: "select" | "textarea" | "texte" | "mot-de-passe", libelle, aide,
     // options [[valeur, libellé]], valeur, min, max, attendu (texte à retaper) }.
+    // options [[valeur, libellé]], valeur (choix ou texte de départ), cochees, min, max, attendu (texte à retaper) }.
     function ouvrirFenetre(options) {
         const dialogue = el("dialog", { classe: "adm-fenetre", "aria-labelledby": "adm-fenetre-titre" });
         const erreur = el("p", { classe: "adm-fenetre-erreur", role: "alert" });
@@ -128,6 +131,10 @@
                 });
             } else if (champ.type === "textarea") {
                 saisie = el("textarea", { classe: "adm-champ adm-fenetre-texte", id: identifiant, name: champ.nom, rows: "4", maxlength: String(champ.max || 500), placeholder: champ.placeholder || "" });
+                if (champ.valeur) {
+                    // Un texte déjà écrit que l'administrateur peut modifier (par exemple un modèle de message).
+                    saisie.value = champ.valeur;
+                }
             } else {
                 saisie = el("input", {
                     classe: "adm-champ",
@@ -278,6 +285,9 @@
         let retour = "";
 
         const prenom = membre.nom_utilisateur;
+        // Monté sous un signalement (admin-signalements.js) : rappels.signalement = { id, contenu }.
+        // Les sanctions décidées ici sont alors rattachées à ce signalement, qui se clôt tout seul.
+        const signalement = rappels && rappels.signalement ? rappels.signalement : null;
 
         async function charger() {
             try {
@@ -306,6 +316,10 @@
         function actualiser(message) {
             retour = message || "";
             charger();
+            // Sous un signalement : la page du signalement met à jour son état (traité, actions notées).
+            if (rappels && rappels.apresAction) {
+                rappels.apresAction();
+            }
         }
 
         // ---------- Les actions ----------
@@ -394,6 +408,9 @@
                     if (type !== "avertissement") {
                         corps.mot_de_passe = valeurs.mot_de_passe;
                     }
+                    if (signalement) {
+                        corps.signalement_id = signalement.id;
+                    }
                     return envoyer("/api/admin/membres/" + membre.id + "/sanction", corps);
                 },
                 apres: function (reponse) {
@@ -423,6 +440,8 @@
                 actualiser(prenom + " n'a publié ni prompt ni vidéo.");
                 return;
             }
+            // Depuis un signalement de prompt ou de vidéo : le contenu signalé est déjà choisi.
+            const contenuSignale = signalement && signalement.contenu ? signalement.contenu.objet + ":" + signalement.contenu.id : "";
             ouvrirFenetre({
                 titre: "Retirer un contenu de " + prenom,
                 intro: el("div", null, [
@@ -430,7 +449,7 @@
                     el("p", null, "Si le membre fait appel et que tu acceptes, seule la sanction est levée : le contenu n'est jamais remis en ligne.")
                 ]),
                 champs: [
-                    { nom: "contenu", type: "select", libelle: "Contenu à supprimer", options: options },
+                    { nom: "contenu", type: "select", libelle: "Contenu à supprimer", options: options, valeur: contenuSignale },
                     {
                         nom: "motif",
                         type: "select",
@@ -466,13 +485,17 @@
                 },
                 envoyer: function (valeurs) {
                     const morceaux = valeurs.contenu.split(":");
-                    return envoyer("/api/admin/membres/" + membre.id + "/contenu/retirer", {
+                    const corps = {
                         objet: morceaux[0],
                         contenu_id: Number(morceaux[1]),
                         motif: valeurs.motif,
                         message: valeurs.message.trim(),
                         mot_de_passe: valeurs.mot_de_passe
-                    });
+                    };
+                    if (signalement) {
+                        corps.signalement_id = signalement.id;
+                    }
+                    return envoyer("/api/admin/membres/" + membre.id + "/contenu/retirer", corps);
                 },
                 apres: function () {
                     actualiser("Contenu supprimé. " + prenom + " a été prévenu et peut faire appel.");
@@ -976,6 +999,14 @@
 
     window.ModerationAdmin = {
         surLaFiche: surLaFiche,
-        surLaListe: surLaListe
+        surLaListe: surLaListe,
+        // Prêtés à admin-signalements.js : le panneau « Modération » d'un membre (monté sous un signalement)
+        // et les fenêtres de confirmation, pour que toutes les décisions se ressemblent.
+        monter: monter,
+        ouvrirFenetre: ouvrirFenetre,
+        champMotDePasse: champMotDePasse,
+        controleMotDePasse: controleMotDePasse,
+        envoyer: envoyer,
+        lire: lire
     };
 })();

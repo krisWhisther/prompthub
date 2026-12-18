@@ -1,8 +1,8 @@
 /* ============================================================
    PromptHub - admin.js : la tour de contrôle (page /admin)
    0. Petits outils   1. Vocabulaire   2. Graphiques   3. Le direct
-   4. Les vues (tableau de bord, direct, journal, membres, fiche)
-   5. Le routeur (#/tableau, #/direct, #/journal, #/membres)
+   4. Les vues (tableau de bord, direct, journal, membres, fiche ; les signalements sont dans admin-signalements.js)
+   5. Le routeur (#/tableau, #/direct, #/journal, #/membres, #/signalements)
    Aucune bibliothèque : les graphiques sont dessinés en SVG ici même.
    ============================================================ */
 (function () {
@@ -198,7 +198,16 @@
         vider: vider,
         ilYa: ilYa,
         dateComplete: dateComplete,
-        avatar: avatar
+        avatar: avatar,
+        // Pour la vue « Signalements » (admin-signalements.js) : la page, ses états et l'appel de l'API.
+        contenu: contenu,
+        titrePage: titrePage,
+        prete: prete,
+        api: api,
+        adresseAvec: adresseAvec,
+        afficherErreur: afficherErreur,
+        nombre: nombre,
+        heureCourte: heureCourte
     };
 
     // ============================================================
@@ -1733,7 +1742,39 @@
     // ============================================================
     // 5. Le routeur
     // ============================================================
-    const TITRES = { tableau: "Tableau de bord", direct: "En direct", journal: "Journal d'activité", membres: "Membres" };
+    const TITRES = { tableau: "Tableau de bord", direct: "En direct", journal: "Journal d'activité", membres: "Membres", signalements: "Signalements" };
+
+    // La vue « Signalements » vit dans admin-signalements.js. Au premier affichage de la page, ce fichier (defer)
+    // ne s'est pas encore exécuté : on attend la fin du chargement avant de la monter.
+    function vueSignalements(chemin, parametres) {
+        if (window.SignalementsAdmin) {
+            return window.SignalementsAdmin.vue(chemin, parametres);
+        }
+        let actif = true;
+        let fille = null;
+        document.addEventListener("DOMContentLoaded", function () {
+            if (!actif) {
+                return;
+            }
+            fille = window.SignalementsAdmin ? window.SignalementsAdmin.vue(chemin, parametres) : vueIndisponible("static/admin-signalements.js");
+        }, { once: true });
+        return {
+            demonter: function () {
+                actif = false;
+                if (fille && fille.demonter) {
+                    fille.demonter();
+                }
+            }
+        };
+    }
+
+    // Une vue dont le fichier n'est pas chargé : on le dit clairement (comme pour le panneau « Modération »).
+    function vueIndisponible(fichier) {
+        vider(contenu);
+        ajouter(contenu, el("div", { classe: "adm-attente" }, "Cette page n'est pas chargée : vérifie que " + fichier + " existe."));
+        prete();
+        return null;
+    }
     let premiereFois = true;
 
     function monterVueCourante() {
@@ -1764,6 +1805,8 @@
             vueActive = vueDirect();
         } else if (vue === "journal") {
             vueActive = vueJournal(parametres);
+        } else if (vue === "signalements") {
+            vueActive = vueSignalements(chemin, parametres);
         } else if (chemin[1] && /^\d+$/.test(chemin[1])) {
             vueActive = vueFiche(chemin[1]);
         } else {

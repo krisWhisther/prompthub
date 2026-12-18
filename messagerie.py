@@ -239,7 +239,7 @@ def conversation_en_dict(conversation_id, utilisateur_id, db):
     membre : ses participants, le dernier message (qu'il a le droit de voir) et le
     nombre de messages qu'il n'a pas encore lus."""
     conversation = db.execute(
-        "SELECT id, type, titre, cree_par, activite_le FROM conversations WHERE id = ?",
+        "SELECT id, type, titre, cree_par, activite_le, gele_le FROM conversations WHERE id = ?",
         (conversation_id,),
     ).fetchone()
     appartenance = trouver_appartenance(conversation_id, utilisateur_id, db)
@@ -274,6 +274,8 @@ def conversation_en_dict(conversation_id, utilisateur_id, db):
         "titre": conversation["titre"],
         "cree_par": conversation["cree_par"],
         "activite_le": conversation["activite_le"],
+        # Gelé par l'équipe (signalements.py) : on peut lire, plus écrire.
+        "gelee": bool(conversation["gele_le"]),
         "mon_role": appartenance["role"],
         "membres": [membre_en_dict(membre) for membre in membres],
         "dernier_message": None
@@ -413,7 +415,7 @@ def lister_conversations():
     lignes = db.execute(
         "SELECT conversations.id FROM conversations "
         "JOIN membres_conversation ON membres_conversation.conversation_id = conversations.id "
-        "WHERE membres_conversation.utilisateur_id = ? "
+        "WHERE membres_conversation.utilisateur_id = ? AND conversations.dissous_le IS NULL "
         "AND (conversations.type = 'groupe' OR conversations.cree_par = ? "
         "OR EXISTS (SELECT 1 FROM messages WHERE messages.conversation_id = conversations.id)) "
         "ORDER BY conversations.activite_le DESC, conversations.id DESC",

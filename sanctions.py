@@ -22,6 +22,9 @@ Ce qu'il fait :
 - traiter les DEMANDES D'EXAMEN (« Faire appel ») envoyées par les membres : un appel accepté lève la
   sanction (pour une restriction, l'administrateur choisit les fonctionnalités rendues) mais ne remet
   JAMAIS un contenu supprimé en ligne.
+  
+- une sanction peut venir d'un SIGNALEMENT (signalements.py) : la requête porte alors signalement_id, et le
+  signalement est noté et clos (voir lier_au_signalement).
 
 Qui peut faire quoi :
 - le PROPRIÉTAIRE (l'e-mail de admin_config.json) peut tout, sauf toucher à son propre compte ;
@@ -60,6 +63,9 @@ moderation = Blueprint("moderation", __name__)
 # Appelée pour prévenir un membre par e-mail : courrier(adresse, sujet, texte) -> True/False.
 # app.py la donne à enregistrer_sanctions (ce module n'importe jamais app.py).
 COURRIER = None
+# Appelée quand une sanction vient d'un signalement : rappel(signalement_id, decision, sanction_id).
+# signalements.py la branche au démarrage (ce module n'importe pas signalements.py).
+RAPPEL_SIGNALEMENT = None
 CLE = b"prompthub"
 DOSSIER_IMAGES = Path(__file__).resolve().parent / "televersements" / "messages"
 
@@ -672,6 +678,14 @@ def verifier_mot_de_passe(acteur, donnees):
     return None
 
 
+def lier_au_signalement(donnees, decision, sanction_id):
+    """Si l'action vient d'un signalement (champ signalement_id de la requête), le signalement est noté :
+    la décision, la sanction créée, et sa clôture si c'était la première mesure."""
+    signalement_id = donnees.get("signalement_id")
+    if RAPPEL_SIGNALEMENT is not None and isinstance(signalement_id, int) and not isinstance(signalement_id, bool):
+        RAPPEL_SIGNALEMENT(signalement_id, decision, sanction_id)
+
+
 def preparer(membre_id, droit):
     """Retrouve la cible et vérifie le droit. Renvoie (cible, None) ou (None, réponse d'erreur)."""
     cible = trouver_cible(membre_id)
@@ -981,6 +995,7 @@ def api_sanctionner(membre_id):
     if fonctions:
         detail += " : " + ", ".join(FONCTIONS[cle] for cle in fonctions.split(","))
     tour.journaliser("sanction_" + type_sanction, cible_type="membre", cible_id=cible["id"], detail=detail)
+    lier_au_signalement(donnees, type_sanction, sanction_id)
     ligne = db.execute("SELECT * FROM sanctions WHERE id = ?", (sanction_id,)).fetchone()
     return jsonify({"ok": True, "sanction": sanction_en_dict(ligne)}), 201
 
@@ -1263,6 +1278,7 @@ def api_retirer_contenu(membre_id):
         "contenu_retire", cible_type="membre", cible_id=cible["id"],
         detail=f"{cible['nom_utilisateur']} : {'vidéo' if objet == 'video' else 'prompt'} « {copie['titre'][:60]} » ({motif})",
     )
+    lier_au_signalement(donnees, "contenu_retire", sanction_id)
     ligne = db.execute("SELECT * FROM sanctions WHERE id = ?", (sanction_id,)).fetchone()
     return jsonify({"ok": True, "sanction": sanction_en_dict(ligne)}), 201
 

@@ -6,7 +6,8 @@
 //   5. état de connexion (profil rond, icônes, panneau)
 //   6. pastille des notifications
 //   7. fenêtres chargées à la demande (changer mon mot de passe, avertissement)
-//   8. restrictions du compte (bouton « Copier » bloqué)    9. démarrage
+//   8. restrictions du compte (bouton « Copier » bloqué)
+//   9. fenêtre « Signaler » (prompt, commentaire, profil, message, groupe…)    10. démarrage
 // ============================================================
 
 (function () {
@@ -528,13 +529,43 @@
         return true;
     }
 
-    // ---------- 9. Démarrage ----------
+    // ---------- 9. Fenêtre « Signaler » ----------
+    // Tous les boutons « Signaler » du site appellent PromptHub.signaler({ objet, id, titre }) :
+    // objet vaut prompt, video, commentaire, profil, message, conversation, groupe ou autre.
+    // La fenêtre (signaler.js / signaler.css) n'est chargée qu'au premier clic.
+    function signaler(demande) {
+        return chargerFenetre("signaler", function () {
+            return Boolean(window.PromptHubSignaler);
+        }).then(function () {
+            window.PromptHubSignaler.ouvrir(demande);
+        }).catch(function () {
+            window.alert("La fenêtre de signalement n'a pas pu se charger. Réessaie dans un instant.");
+        });
+    }
+
+    // Un lien ou un bouton marqué data-signaler="autre" (et, au besoin, data-signaler-id et
+    // data-signaler-titre) ouvre la même fenêtre.
+    document.addEventListener("click", function (evenement) {
+        const declencheur = evenement.target.closest("[data-signaler]");
+        if (!declencheur) {
+            return;
+        }
+        evenement.preventDefault();
+        signaler({
+            objet: declencheur.dataset.signaler,
+            id: declencheur.dataset.signalerId ? Number(declencheur.dataset.signalerId) : null,
+            titre: declencheur.dataset.signalerTitre || ""
+        });
+    });
+
+    // ---------- 10. Démarrage ----------
     window.PromptHub = Object.assign(window.PromptHub || {}, {
         teinte: teinteDepuis,
         initiale: initiale,
         marquerPageActive: marquerPageActive,
         rafraichirNotifications: rafraichirNotifications,
-        copieRestreinte: copieRestreinte
+        copieRestreinte: copieRestreinte,
+        signaler: signaler
     });
 
     marquerPageActive();

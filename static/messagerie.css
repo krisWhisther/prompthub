@@ -490,39 +490,124 @@
     color: rgba(255, 255, 255, 0.75);
 }
 
-/* Boutons "Infos" et "Supprimer" sous mes messages : visibles au survol ou au clavier. */
-.msg-actions {
-    display: flex;
-    gap: 0.35rem;
-    margin-top: 0.2rem;
+/* Options d'un message. Ordinateur : une flèche ⌄ au survol. Téléphone : appui long (voir messagerie.js). */
+.msg-menu-bouton {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.3rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1;
+    color: inherit;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
     opacity: 0;
     transition: opacity 0.15s ease;
 }
 
-.msg-ligne:hover .msg-actions,
-.msg-actions:focus-within {
-    opacity: 1;
+.msg-bulle:hover .msg-menu-bouton,
+.msg-menu-bouton:focus-visible {
+    opacity: 0.9;
 }
 
-.msg-action {
-    padding: 0.1rem 0.55rem;
-    font: inherit;
-    font-size: 0.75rem;
-    color: var(--texte-doux);
-    background: transparent;
+@media (hover: none) {
+    .msg-menu-bouton {
+        display: none;
+    }
+}
+
+.msg-menu {
+    position: fixed;
+    z-index: 1200;
+    min-width: 12rem;
+    padding: 0.35rem;
+    background: var(--surface);
     border: 1px solid var(--bordure);
-    border-radius: 999px;
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.msg-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+    font: inherit;
+    color: var(--texte);
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
     cursor: pointer;
 }
 
-.msg-action:hover {
-    color: var(--texte);
-    border-color: var(--accent-clair);
+.msg-menu-item:hover,
+.msg-menu-item:focus-visible {
+    background: var(--surface-2);
 }
 
-.msg-action.msg-action-danger:hover {
+.msg-menu-danger {
     color: var(--erreur);
-    border-color: var(--erreur);
+}
+
+.msg-menu-icone {
+    width: 1.25rem;
+    text-align: center;
+}
+
+/* Le message choisi par un appui long, et la barre qui remplace l'en-tête. */
+.msg-ligne-choisie {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+    border-radius: 12px;
+    outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.msg-fil-entete {
+    position: relative;
+}
+
+.msg-selection {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1rem;
+    background: var(--surface);
+}
+
+.msg-selection-nombre {
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.msg-selection-espace {
+    flex: 1;
+}
+
+@media (pointer: coarse) {
+    .msg-bulle {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+}
+
+/* Un groupe gelé par l'équipe : à la place de la zone d'écriture. */
+.msg-gele {
+    margin: 0;
+    padding: 0.85rem 1rem;
+    text-align: center;
+    color: var(--texte-doux);
+    background: var(--surface-2);
+    border-top: 1px solid var(--bordure);
 }
 
 /* ---------- 5. Coches, images, prompts ---------- */
@@ -1052,11 +1137,6 @@ a.msg-membre-nom:hover {
 
     .msg-bulle {
         max-width: 88%;
-    }
-
-    /* Pas de survol sur téléphone : les actions restent visibles. */
-    .msg-actions {
-        opacity: 1;
     }
 
     .modale {

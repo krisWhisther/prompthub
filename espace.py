@@ -858,6 +858,20 @@ REQUETE_NOTIFICATIONS = """
     FROM examens e
     JOIN sanctions s ON s.id = e.sanction_id
     WHERE e.utilisateur_id = :moi AND e.decide_le IS NOT NULL
+    UNION ALL
+    SELECT 'signalement', REPLACE(REPLACE(r.decide_le, 'T', ' '), 'Z', ''), 'PromptHub', r.id, r.objet, r.statut
+    FROM signalements r
+    WHERE r.signaleur_id = :moi AND r.decide_le IS NOT NULL
+    UNION ALL
+    SELECT 'groupe_modere', REPLACE(REPLACE(c.gele_le, 'T', ' '), 'Z', ''), 'PromptHub', c.id, c.titre, 'gele'
+    FROM conversations c
+    JOIN membres_conversation m ON m.conversation_id = c.id
+    WHERE m.utilisateur_id = :moi AND c.gele_le IS NOT NULL AND c.dissous_le IS NULL
+    UNION ALL
+    SELECT 'groupe_modere', REPLACE(REPLACE(c.dissous_le, 'T', ' '), 'Z', ''), 'PromptHub', c.id, c.titre, 'dissous'
+    FROM conversations c
+    JOIN membres_conversation m ON m.conversation_id = c.id
+    WHERE m.utilisateur_id = :moi AND c.dissous_le IS NOT NULL
     ORDER BY date DESC
     LIMIT 100
 """

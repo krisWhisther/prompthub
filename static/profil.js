@@ -29,6 +29,7 @@ const profilBadgeAdmin = document.getElementById("profil-badge-admin");
 const profilStatut = document.getElementById("profil-statut");
 const profilDepuis = document.getElementById("profil-depuis");
 const profilBoutonMessage = document.getElementById("profil-bouton-message");
+const profilBoutonSignaler = document.getElementById("profil-bouton-signaler");
 const profilNoteMoi = document.getElementById("profil-note-moi");
 const statPrompts = document.getElementById("stat-prompts");
 const statFavoris = document.getElementById("stat-favoris");
@@ -202,6 +203,10 @@ function afficherProfil(membre) {
     } else {
         profilBoutonMessage.hidden = false;
         profilBoutonMessage.href = "/messagerie?avec=" + membre.id;
+        profilBoutonSignaler.hidden = false;
+        profilBoutonSignaler.onclick = function () {
+            window.PromptHub.signaler({ objet: "profil", id: membre.id, titre: "le profil de " + membre.nom_utilisateur });
+        };
     }
 
     statPrompts.textContent = String(membre.nombre_prompts);

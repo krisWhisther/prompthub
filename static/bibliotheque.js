@@ -306,6 +306,14 @@ function creerCartePrompt(prompt) {
                 "/messagerie?avec=" + prompt.auteur_id + "&prompt=" + prompt.id + "&titre=" + encodeURIComponent(prompt.titre);
         });
         actions.append(boutonMessage);
+
+        // Signaler ce prompt à l'équipe (la fenêtre vient de entete.js).
+        const boutonSignaler = creerBouton("⚑ Signaler", "bouton bouton-discret");
+        boutonSignaler.setAttribute("aria-label", "Signaler le prompt " + prompt.titre);
+        boutonSignaler.addEventListener("click", () => {
+            window.PromptHub.signaler({ objet: "prompt", id: prompt.id, titre: "« " + prompt.titre + " »" });
+        });
+        actions.append(boutonSignaler);
     }
 
     if (prompt.peut_modifier) {
@@ -556,6 +564,15 @@ function creerCommentaireElement(commentaire) {
         const boutonSupprimer = creerBouton("Supprimer", "bouton bouton-discret bouton-danger petit-bouton");
         boutonSupprimer.addEventListener("click", () => supprimerCommentaire(commentaire.id));
         actions.append(boutonSupprimer);
+    }
+
+    // Signaler le commentaire d'un autre membre (pas le sien).
+    if (!commentaire.est_auteur) {
+        const boutonSignaler = creerBouton("⚑ Signaler", "bouton bouton-discret petit-bouton");
+        boutonSignaler.addEventListener("click", () => {
+            window.PromptHub.signaler({ objet: "commentaire", id: commentaire.id, titre: "ce commentaire" });
+        });
+        actions.append(boutonSignaler);
     }
 
     element.append(entete, texte, actions);

@@ -78,9 +78,10 @@
 {%- endmacro %}
 
 {# Une ligne cliquable. href vide = ligne non cliquable. ton : "attention", "succes", "erreur" (couleur de l'icône).
-   badge : un petit mot à droite (« Actif », « Restreint »), badge_ton sa couleur. #}
-{% macro ligne(href, icone, titre, sous="", ton="", marque="", badge="", badge_ton="") -%}
-{%- if href -%}<a class="tb-ligne" href="{{ href }}"{% if marque %} data-marque="{{ marque }}"{% endif %}>{%- else -%}<div class="tb-ligne tb-ligne-inerte"{% if marque %} data-marque="{{ marque }}"{% endif %}>{%- endif -%}
+   badge : un petit mot à droite (« Actif », « Restreint »), badge_ton sa couleur.
+   signaler : par exemple "autre" ; un clic ouvre alors la fenêtre « Signaler » au lieu de suivre le lien. #}
+{% macro ligne(href, icone, titre, sous="", ton="", marque="", badge="", badge_ton="", signaler="") -%}
+{%- if href -%}<a class="tb-ligne" href="{{ href }}"{% if marque %} data-marque="{{ marque }}"{% endif %}{% if signaler %} data-signaler="{{ signaler }}"{% endif %}>{%- else -%}<div class="tb-ligne tb-ligne-inerte"{% if marque %} data-marque="{{ marque }}"{% endif %}>{%- endif -%}
     <span class="tb-ligne-icone"{% if ton %} data-ton="{{ ton }}"{% endif %}>{{ ic(icone) }}</span>
     <span class="tb-ligne-textes">
         <span class="tb-ligne-titre">{{ titre }}</span>

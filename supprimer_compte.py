@@ -155,6 +155,11 @@ def supprimer(base, utilisateur_id, tables):
         base.execute("DELETE FROM examens WHERE utilisateur_id = ?", (utilisateur_id,))
     if "avis_moderation" in tables:
         base.execute("UPDATE avis_moderation SET utilisateur_id = NULL WHERE utilisateur_id = ?", (utilisateur_id,))
+    # Ses signalements (envoyés ou reçus) restent dans l'historique de l'équipe, sans son numéro de compte.
+    if "signalements" in tables:
+        base.execute("UPDATE signalements SET signaleur_id = NULL WHERE signaleur_id = ?", (utilisateur_id,))
+        base.execute("UPDATE signalements SET objet_id = NULL WHERE objet = 'profil' AND objet_id = ?", (utilisateur_id,))
+        base.execute("UPDATE signalements SET cible_id = NULL WHERE cible_id = ?", (utilisateur_id,))
     if "journal_activite" in tables:
         base.execute("UPDATE journal_activite SET utilisateur_id = NULL WHERE utilisateur_id = ?", (utilisateur_id,))
         base.execute("UPDATE journal_activite SET cible_id = NULL WHERE cible_type = 'membre' AND cible_id = ?", (utilisateur_id,))

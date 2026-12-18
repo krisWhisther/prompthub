@@ -93,6 +93,7 @@
             {{ ligne("/tableau-de-bord/etat", "bouclier", "Santé du profil", "Problèmes, fonctionnalités et conseils", ton="attention" if etat.total else "succes") }}
             {{ ligne("/tableau-de-bord/historique", "historique", "Historique des décisions", (nombre_decisions ~ " décision" ~ ("s" if nombre_decisions > 1 else "")) if nombre_decisions else "Aucune décision pour le moment") }}
             {{ ligne("/regles", "livre-ouvert", "Règles d'usage et de confidentialité", "Tout ce qui est permis et ce qui ne l'est pas") }}
+            {{ ligne("/regles", "alerte", "Signaler un problème", "Un comportement, un contenu ou un abus à nous faire connaître", signaler="autre") }}
         </div>
     </section>
 

@@ -19,8 +19,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='admin-moderation.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin-signalements.css') }}">
     <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
     <script src="{{ url_for('static', filename='admin-moderation.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='admin-signalements.js') }}" defer></script>
 </head>
 <body class="adm" data-moi="{{ membre.id }}" data-role="{{ role }}">
     {% from "_icones.html" import icone %}
@@ -41,9 +43,9 @@
                 <a class="adm-nav-lien" href="#/direct" data-vue="direct">{{ icone("etincelle") }}<span>En direct</span></a>
                 <a class="adm-nav-lien" href="#/journal" data-vue="journal">{{ icone("document") }}<span>Journal</span></a>
                 <a class="adm-nav-lien" href="#/membres" data-vue="membres">{{ icone("amis") }}<span>Membres</span></a>
+                <a class="adm-nav-lien" href="#/signalements" data-vue="signalements">{{ icone("drapeau") }}<span>Signalements</span></a>
 
                 <p class="adm-nav-titre">Prochainement</p>
-                <span class="adm-nav-lien adm-nav-bientot" aria-disabled="true">{{ icone("drapeau") }}<span>Signalements</span></span>
                 <span class="adm-nav-lien adm-nav-bientot" aria-disabled="true">{{ icone("bouclier") }}<span>Modération</span></span>
                 <span class="adm-nav-lien adm-nav-bientot" aria-disabled="true">{{ icone("cadenas") }}<span>Sécurité</span></span>
                 <span class="adm-nav-lien adm-nav-bientot" aria-disabled="true">{{ icone("cloche") }}<span>Annonces</span></span>

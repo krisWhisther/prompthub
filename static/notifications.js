@@ -31,7 +31,7 @@
         seulementNonLues: false
     };
 
-    const ICONES = { commentaire: "💬", favori: "♥", note: "★", bienvenue: "✦", sanction: "⚠", sanction_levee: "✓", examen: "⚖" };
+    const ICONES = { commentaire: "💬", favori: "♥", note: "★", bienvenue: "✦", sanction: "⚠", sanction_levee: "✓", examen: "⚖", signalement: "🛡", groupe_modere: "⚠" };
 
     // ---------- Texte d'une notification ----------
     function etoiles(nombre) {
@@ -77,6 +77,17 @@
                 ? "Ta demande d'examen a été acceptée : "
                 : "Ta demande d'examen a été refusée : ", titre];
         }
+        if (notification.type === "signalement") {
+            // Deux textes honnêtes : une mesure a été prise, ou le signalement a été examiné sans suite.
+            return [notification.extrait === "traite"
+                ? "Merci pour ton signalement. Nous l'avons examiné et nous avons pris des mesures pour garantir la sécurité de la communauté et y ramener l'ordre."
+                : "Merci pour ton signalement. Nous l'avons examiné avec attention : aucune mesure n'était nécessaire pour le moment. N'hésite pas à nous signaler tout nouveau problème."];
+        }
+        if (notification.type === "groupe_modere") {
+            return notification.extrait === "dissous"
+                ? ["Le groupe « ", titre, " » a été dissous par l'équipe PromptHub, car il ne respectait pas les règles."]
+                : ["Le groupe « ", titre, " » a été gelé par l'équipe PromptHub : tu peux le lire, mais plus y écrire."];
+        }
         return ["Bienvenue sur PromptHub ! Publie ton premier prompt ou découvre la bibliothèque."];
     }
 
@@ -87,6 +98,12 @@
     function lienDe(notification) {
         if (TYPES_MODERATION.includes(notification.type)) {
             return "/tableau-de-bord/sanction/" + notification.prompt_id;
+        }
+        if (notification.type === "signalement") {
+            return "/regles";
+        }
+        if (notification.type === "groupe_modere") {
+            return notification.extrait === "dissous" ? "/messagerie" : "/messagerie?c=" + notification.prompt_id;
         }
         return "/bibliotheque";
     }

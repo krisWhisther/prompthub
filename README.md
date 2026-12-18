@@ -225,6 +225,7 @@ Tout le contenu du site est dans le fichier `prompthub.db`. Serveur arrêté, co
 | `admin.py` | La tour de contrôle : journal d'activité, tableau de bord, direct, liste des membres. |
 | `sanctions.py` | Les sanctions : avertissements, suspensions, restrictions, contenus retirés, bannissements, demandes d'examen, pages « Compte suspendu » et « Compte banni ». |
 | `tableau_bord.py` | Le tableau de bord du membre (pages `/tableau-de-bord/...`, appel, avis). |
+| `signalements.py` | Les signalements des membres (prompts, commentaires, profils, messages, groupes), leur file dans la tour de contrôle et la modération des groupes. |
 | `regles.py` | Les règles de la communauté, conditions d'utilisation et confidentialité (pages `/regles/...`). |
 | `generateur.py`, `generateur_donnees.py` | Le générateur de prompts : la logique, puis le vocabulaire et les modèles de phrases. |
 | `schema.sql` | La structure de la base de données. |
@@ -234,7 +235,7 @@ Tout le contenu du site est dans le fichier `prompthub.db`. Serveur arrêté, co
 | `IdeeServeur.java` | Le serveur Java d'idées (facultatif). |
 | `templates/` | Les pages HTML (dont `admin.html`, la tour de contrôle). |
 | `static/` | Le CSS, le JavaScript et l'icône du site. |
-| `televersements/` | Les images envoyées dans la messagerie (créé automatiquement, jamais sur GitHub). |
+| `televersements/` | Les images envoyées dans la messagerie et les images gardées comme preuve d'un signalement (créé automatiquement, jamais sur GitHub). |
 
 ## Avant une mise en ligne
 

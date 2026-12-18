@@ -6,7 +6,7 @@
    1. Constantes             2. Éléments de la page    3. Thème clair/sombre
    4. Appels au serveur      5. Petits outils          6. Session et compte
    7. Connexion en direct    8. Liste des conversations
-   9. Fil de messages        10. Coches et lecture     11. Saisie et envoi
+   9. Fil de messages (dont les options d'un message)        10. Coches et lecture     11. Saisie et envoi
    12. Infos d'un message    13. Nouvelle conversation
    14. Infos d'une conversation (groupes)              15. Démarrage
    ============================================================ */
@@ -863,6 +863,7 @@ function trouverPremierNonLu(conversation, messages) {
 }
 
 function fermerConversation() {
+    fermerSelection();
     sauvegarderBrouillon();
     numeroOuverture += 1;
     conversationOuverteId = null;
@@ -906,6 +907,18 @@ function dessinerEntete(conversation) {
     }
     filStatut.textContent = statut;
     filStatut.classList.toggle("msg-vert", vert);
+
+    // Un groupe gelé par l'équipe (voir signalements.py) : on peut lire, on ne peut plus écrire.
+    const ancienBandeau = document.getElementById("bandeau-gele");
+    if (ancienBandeau) {
+        ancienBandeau.remove();
+    }
+    formulaireEnvoi.hidden = Boolean(conversation.gelee);
+    if (conversation.gelee) {
+        const bandeau = creerElement("p", "msg-gele", "❄️ Ce groupe est gelé par l'équipe PromptHub : tu peux lire les messages, mais plus en écrire.");
+        bandeau.id = "bandeau-gele";
+        formulaireEnvoi.before(bandeau);
+    }
 }
 
 function estEnBas() {
@@ -924,6 +937,7 @@ function defilerEnBas() {
 // Reconstruit tout le fil. "placement" : "bas" (aller tout en bas) ou "conserver"
 // (rester au même endroit, par exemple après le chargement de messages plus anciens).
 function dessinerFil(placement) {
+    fermerSelection();
     const hauteurAvant = filMessages.scrollHeight;
     const positionAvant = filMessages.scrollTop;
     const etaitEnBas = estEnBas();
@@ -1020,16 +1034,219 @@ function creerLigneMessage(message, precedent) {
     bulle.appendChild(pied);
     ligne.appendChild(bulle);
 
-    if (estMoi && !message.supprime) {
-        const actions = creerElement("div", "msg-actions");
-        const infos = creerBouton("Infos", "msg-action");
-        infos.addEventListener("click", () => ouvrirInfosMessage(message.id));
-        const supprimer = creerBouton("Supprimer", "msg-action msg-action-danger");
-        supprimer.addEventListener("click", () => supprimerMessage(message.id));
-        actions.append(infos, supprimer);
-        ligne.appendChild(actions);
+    if (!message.supprime) {
+        // Les options du message : une flèche ⌄ au survol (ordinateur), un appui long (téléphone).
+        const options = creerBouton("⌄", "msg-menu-bouton");
+        options.setAttribute("aria-label", "Options du message");
+        options.setAttribute("aria-haspopup", "menu");
+        options.addEventListener("click", (evenement) => {
+            evenement.stopPropagation();
+            ouvrirMenuMessage(message, options);
+        });
+        bulle.appendChild(options);
+        brancherAppuiLong(ligne, message);
     }
     return ligne;
+}
+
+// ---------- Options d'un message ----------
+// Comme dans WhatsApp. Sur ordinateur : une flèche ⌄ apparaît au survol du message et ouvre un panneau
+// (Copier, Infos, Supprimer pour mes messages, Signaler pour ceux des autres). Sur téléphone : un appui
+// long d'environ une seconde sélectionne le message ; une barre apparaît en haut, avec ⋮ pour le panneau.
+const DUREE_APPUI_LONG = 800;
+const DEPLACEMENT_MAX_APPUI = 10;
+let menuMessage = null;
+let selection = null;
+
+function optionsDuMessage(message) {
+    const options = [];
+    if (message.contenu) {
+        options.push({ icone: "📋", libelle: "Copier", rapide: true, action: () => copierMessage(message) });
+    }
+    if (message.auteur_id === moi.id) {
+        options.push({ icone: "ⓘ", libelle: "Infos", action: () => ouvrirInfosMessage(message.id) });
+        options.push({ icone: "🗑", libelle: "Supprimer", rapide: true, danger: true, action: () => supprimerMessage(message.id) });
+    } else {
+        options.push({ icone: "🚩", libelle: "Signaler", danger: true, action: () => signalerMessage(message) });
+    }
+    return options;
+}
+
+async function copierMessage(message) {
+    try {
+        await navigator.clipboard.writeText(message.contenu);
+        afficherToast("Message copié.");
+    } catch (erreur) {
+        const zone = creerElement("textarea");
+        zone.value = message.contenu;
+        document.body.appendChild(zone);
+        zone.select();
+        const copie = document.execCommand("copy");
+        zone.remove();
+        afficherToast(copie ? "Message copié." : "Impossible de copier ce message.");
+    }
+}
+
+function signalerMessage(message) {
+    if (window.PromptHub && window.PromptHub.signaler) {
+        window.PromptHub.signaler({ objet: "message", id: message.id, titre: "ce message" });
+    } else {
+        afficherToast("Le signalement n'est pas disponible pour le moment.");
+    }
+}
+
+function fermerMenuMessage() {
+    if (menuMessage === null) {
+        return;
+    }
+    menuMessage.panneau.remove();
+    document.removeEventListener("pointerdown", menuMessage.dehors, true);
+    document.removeEventListener("keydown", menuMessage.touche, true);
+    filMessages.removeEventListener("scroll", fermerMenuMessage);
+    window.removeEventListener("resize", fermerMenuMessage);
+    menuMessage = null;
+}
+
+// Le panneau d'options, posé sous "ancre" (le bouton ⌄ ou ⋮), contre le bord le plus proche.
+function ouvrirMenuMessage(message, ancre) {
+    if (menuMessage !== null && menuMessage.ancre === ancre) {
+        fermerMenuMessage();
+        return;
+    }
+    fermerMenuMessage();
+    const panneau = creerElement("div", "msg-menu");
+    panneau.setAttribute("role", "menu");
+    optionsDuMessage(message).forEach((option) => {
+        const bouton = creerBouton("", "msg-menu-item" + (option.danger ? " msg-menu-danger" : ""));
+        bouton.setAttribute("role", "menuitem");
+        bouton.append(creerElement("span", "msg-menu-icone", option.icone), creerElement("span", "", option.libelle));
+        bouton.addEventListener("click", () => {
+            fermerSelection();
+            option.action();
+        });
+        panneau.appendChild(bouton);
+    });
+    document.body.appendChild(panneau);
+
+    const zone = ancre.getBoundingClientRect();
+    const gauche = Math.min(Math.max(8, zone.right - panneau.offsetWidth), window.innerWidth - panneau.offsetWidth - 8);
+    let haut = zone.bottom + 4;
+    if (haut + panneau.offsetHeight > window.innerHeight - 8) {
+        haut = Math.max(8, zone.top - panneau.offsetHeight - 4);
+    }
+    panneau.style.left = gauche + "px";
+    panneau.style.top = haut + "px";
+
+    const dehors = (evenement) => {
+        if (!panneau.contains(evenement.target) && !ancre.contains(evenement.target)) {
+            fermerMenuMessage();
+        }
+    };
+    const touche = (evenement) => {
+        if (evenement.key === "Escape") {
+            evenement.stopPropagation();
+            fermerMenuMessage();
+            ancre.focus();
+        }
+    };
+    document.addEventListener("pointerdown", dehors, true);
+    document.addEventListener("keydown", touche, true);
+    filMessages.addEventListener("scroll", fermerMenuMessage);
+    window.addEventListener("resize", fermerMenuMessage);
+    menuMessage = { panneau, ancre, dehors, touche };
+    panneau.querySelector("button").focus();
+}
+
+// Le message sélectionné par un appui long : surbrillance + barre d'actions à la place de l'en-tête.
+function fermerSelection() {
+    fermerMenuMessage();
+    if (selection === null) {
+        return;
+    }
+    selection.ligne.classList.remove("msg-ligne-choisie");
+    selection.barre.remove();
+    document.removeEventListener("keydown", selection.touche);
+    selection = null;
+}
+
+function entrerSelection(message, ligne) {
+    fermerSelection();
+    const barre = creerElement("div", "msg-selection");
+    const retour = creerBouton("←", "msg-bouton-rond");
+    retour.setAttribute("aria-label", "Annuler la sélection");
+    retour.addEventListener("click", fermerSelection);
+    barre.append(retour, creerElement("span", "msg-selection-nombre", "1"), creerElement("span", "msg-selection-espace"));
+
+    optionsDuMessage(message).filter((option) => option.rapide).forEach((option) => {
+        const bouton = creerBouton(option.icone, "msg-bouton-rond");
+        bouton.setAttribute("aria-label", option.libelle);
+        bouton.addEventListener("click", () => {
+            fermerSelection();
+            option.action();
+        });
+        barre.appendChild(bouton);
+    });
+    const plus = creerBouton("⋮", "msg-bouton-rond");
+    plus.setAttribute("aria-label", "Plus d'options");
+    plus.setAttribute("aria-haspopup", "menu");
+    plus.addEventListener("click", (evenement) => {
+        evenement.stopPropagation();
+        ouvrirMenuMessage(message, plus);
+    });
+    barre.appendChild(plus);
+
+    document.querySelector(".msg-fil-entete").appendChild(barre);
+    ligne.classList.add("msg-ligne-choisie");
+    const touche = (evenement) => {
+        if (evenement.key === "Escape") {
+            fermerSelection();
+        }
+    };
+    document.addEventListener("keydown", touche);
+    selection = { ligne, barre, touche, ouverteA: Date.now() };
+}
+
+// Un toucher dans le fil referme la sélection (sauf celui qui vient de la faire apparaître).
+filMessages.addEventListener("click", () => {
+    if (selection !== null && Date.now() - selection.ouverteA > 500) {
+        fermerSelection();
+    }
+});
+
+// Appui long (doigt seulement) : la souris garde son comportement habituel (sélectionner du texte).
+function brancherAppuiLong(ligne, message) {
+    let minuteur = null;
+    let depart = null;
+    const annuler = () => {
+        clearTimeout(minuteur);
+        minuteur = null;
+    };
+    ligne.addEventListener("pointerdown", (evenement) => {
+        if (evenement.pointerType === "mouse" || evenement.target.closest("a, button")) {
+            return;
+        }
+        depart = { x: evenement.clientX, y: evenement.clientY };
+        annuler();
+        minuteur = setTimeout(() => {
+            minuteur = null;
+            if (navigator.vibrate) {
+                navigator.vibrate(15);
+            }
+            entrerSelection(message, ligne);
+        }, DUREE_APPUI_LONG);
+    });
+    ligne.addEventListener("pointermove", (evenement) => {
+        if (minuteur !== null && Math.hypot(evenement.clientX - depart.x, evenement.clientY - depart.y) > DEPLACEMENT_MAX_APPUI) {
+            annuler();
+        }
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((nom) => ligne.addEventListener(nom, annuler));
+    // Le menu du navigateur (copier/coller du texte) n'a pas à s'ouvrir à la place du nôtre.
+    ligne.addEventListener("contextmenu", (evenement) => {
+        if (window.matchMedia("(pointer: coarse)").matches) {
+            evenement.preventDefault();
+        }
+    });
 }
 
 function creerCartePrompt(prompt) {
@@ -1758,6 +1975,18 @@ function dessinerInfosPrive(conversation) {
     const profil = creerElement("a", "bouton bouton-discret", "Voir le profil");
     profil.href = "/membre/" + autre.id;
     contenuInfos.appendChild(profil);
+
+    const signaler = creerBouton("Signaler cette conversation", "bouton bouton-discret msg-bouton-danger");
+    signaler.addEventListener("click", () => signalerConversation("conversation", conversation));
+    contenuInfos.appendChild(signaler);
+}
+
+function signalerConversation(objet, conversation) {
+    if (window.PromptHub && window.PromptHub.signaler) {
+        window.PromptHub.signaler({ objet, id: conversation.id, titre: objet === "groupe" ? "ce groupe" : "cette conversation" });
+    } else {
+        afficherToast("Le signalement n'est pas disponible pour le moment.");
+    }
 }
 
 function dessinerInfosGroupe(conversation) {
@@ -1807,6 +2036,10 @@ function dessinerInfosGroupe(conversation) {
     if (suisAdmin) {
         contenuInfos.appendChild(creerSectionAjoutMembres(conversation));
     }
+
+    const signaler = creerBouton("Signaler ce groupe", "bouton bouton-discret msg-bouton-danger");
+    signaler.addEventListener("click", () => signalerConversation("groupe", conversation));
+    contenuInfos.appendChild(signaler);
 
     const quitter = creerBouton("Quitter le groupe", "bouton bouton-discret msg-bouton-danger");
     quitter.addEventListener("click", () => quitterGroupe(conversation));
