@@ -1,0 +1,118 @@
+{% extends "tb_base.html" %}
+{% from "_tb_composants.html" import ic, ligne, date with context %}
+{# Les pages de l'Espace Assistance et de « À propos » (voir assistance.py) :
+   accueil (Espace Assistance), liste (Vos signalements), detail (un signalement), apropos, opensource. #}
+{% block titre %}{{ titre_page }}{% endblock %}
+{% block entete %}{{ titre_page }}{% endblock %}
+
+{% block contenu %}
+
+{% if mode == "accueil" %}
+
+<section class="tb-bloc">
+    <h2 class="tb-section-titre">Signalements</h2>
+    <div class="tb-liste">
+        {{ ligne("/assistance/signalements", "signalement", "Vos signalements",
+                 ((nombre_signalements ~ " signalement" ~ ("s" if nombre_signalements > 1 else "")) if nombre_signalements else "Aucun signalement pour l'instant")
+                 ~ ((" · " ~ en_cours ~ " en cours d'examen") if en_cours else "")) }}
+        {{ ligne("/tableau-de-bord/etat", "alerte", "Vos alertes",
+                 (problemes ~ " décision" ~ ("s" if problemes > 1 else "") ~ " en cours sur ton compte") if problemes else "Avertissements, restrictions et suspensions",
+                 ton="attention" if problemes else "") }}
+    </div>
+</section>
+
+<section class="tb-bloc">
+    <h2 class="tb-section-titre">Autre</h2>
+    <div class="tb-liste">
+        {{ ligne("/regles", "alerte", "Signaler un problème", "Un comportement, un contenu ou un abus à nous faire connaître", signaler="autre") }}
+        {{ ligne("/espace/aide", "aide", "Centre d'aide", "Les réponses aux questions les plus fréquentes") }}
+        {{ ligne("/regles", "livre-ouvert", "Règles d'usage et de confidentialité", "Tout ce qui est permis et ce qui ne l'est pas") }}
+        {{ ligne("/a-propos", "info", "À propos", "Version, bibliothèques libres, confidentialité et conditions") }}
+    </div>
+</section>
+
+{% elif mode == "liste" %}
+
+{% if signalements %}
+<p class="tb-chapeau">Voici les signalements que tu as envoyés, du plus récent au plus ancien. Touche-en un pour relire ce que tu nous as écrit.</p>
+<div class="tb-liste tb-liste-etats">
+    {% for s in signalements %}
+    {{ ligne("/assistance/signalements/" ~ s.id, "signalement", s.cible, "Signalé le " ~ (s.cree_le|jour_fr) ~ " · " ~ s.motif.titre, ton=s.etat.ton, badge=s.etat.texte, badge_ton=s.etat.ton) }}
+    {% endfor %}
+</div>
+<p class="tb-carte-texte">L'équipe examine chaque signalement avec attention et ne communique pas le détail de ses décisions : « Pris en compte » veut dire que ton signalement a été examiné.</p>
+{% else %}
+<p class="tb-vide">Tu n'as encore envoyé aucun signalement. Quand tu en enverras un (depuis un prompt, un commentaire, un profil ou la messagerie), il apparaîtra ici.</p>
+<div class="tb-liste">
+    {{ ligne("/regles", "livre-ouvert", "Règles d'usage et de confidentialité", "Pour savoir ce qui peut être signalé") }}
+</div>
+{% endif %}
+
+{% elif mode == "detail" %}
+
+<article class="tb-detail">
+    <p class="tb-statut-avatar tb-fonction-icone"><span class="tb-statut-marque tb-grand" data-ton="{{ s.etat.ton }}">{{ ic("coche" if s.etat.cle == "pris_en_compte" else "horloge") }}</span></p>
+    <h2 class="tb-titre-page tb-centre">{{ s.etat.texte }}</h2>
+    <p class="tb-chapeau tb-centre">
+        {%- if s.etat.cle == "pris_en_compte" -%}
+        Ton signalement a été pris en compte. Merci de nous aider à garder PromptHub sûr : l'équipe a examiné la situation et pris les mesures nécessaires.
+        {%- else -%}
+        Merci d'avoir signalé ce problème. Ton signalement a bien été reçu : l'équipe va l'examiner avec attention.
+        {%- endif -%}
+    </p>
+
+    <section class="tb-bloc">
+        <h3 class="tb-section-titre">Détails</h3>
+        <dl class="tb-faits">
+            <div><dt>Ce que tu as signalé</dt><dd>{{ s.cible }}</dd></div>
+            <div><dt>Type</dt><dd>{{ s.objet_libelle }}</dd></div>
+            <div><dt>Signalé le</dt><dd>{{ date(s.cree_le|iso_date, s.cree_le|heure_fr, "heure") }}</dd></div>
+            <div><dt>Motif</dt><dd>{{ s.motif.titre }}</dd></div>
+            {% if s.details %}<div><dt>Ce que tu as écrit</dt><dd>{{ s.details }}</dd></div>{% endif %}
+            <div><dt>État</dt><dd>{{ s.etat.texte }}</dd></div>
+        </dl>
+    </section>
+
+    <div class="tb-liste">
+        {{ ligne(s.motif.lien, "livre-ouvert", "Voir la règle", s.motif.titre) }}
+        {{ ligne("/regles", "document", "Toutes les règles d'usage et de confidentialité", "Conditions d'utilisation, confidentialité et règles de la communauté") }}
+        {{ ligne("/assistance/signalements", "signalement", "Tous tes signalements", "Retour à la liste") }}
+    </div>
+</article>
+
+{% elif mode == "apropos" %}
+
+<p class="tb-chapeau">PromptHub v{{ version }}</p>
+<p class="tb-carte-texte">PromptHub est un projet indépendant : une bibliothèque de prompts IA à copier, partager et noter. Le nom PromptHub et son logo appartiennent à leur créateur.</p>
+<div class="tb-liste">
+    {{ ligne("/a-propos/open-source", "bibliotheque", "Bibliothèques Open Source", "Les logiciels libres sur lesquels PromptHub repose") }}
+    {{ ligne("/regles/confidentialite", "base", "Politique de confidentialité", "Ce que nous faisons de tes données") }}
+    {{ ligne("/regles/conditions", "livre-ouvert", "Conditions d'utilisation", "Tes droits et tes responsabilités sur PromptHub") }}
+</div>
+<p class="tb-carte-texte">Textes mis à jour en {{ mise_a_jour }}.</p>
+
+{% else %}
+
+<p class="tb-chapeau">PromptHub repose sur des logiciels libres, gratuits et ouverts à tous. Merci à leurs auteurs. Chacun reste soumis à sa propre licence.</p>
+
+<section class="tb-bloc">
+    <h2 class="tb-section-titre">Bibliothèques Python</h2>
+    <dl class="tb-faits">
+        {% for b in bibliotheques %}
+        <div><dt>{{ b.nom }}{% if b.version %} {{ b.version }}{% endif %}</dt><dd>{{ b.licence }}. {{ b.role }}</dd></div>
+        {% endfor %}
+    </dl>
+</section>
+
+<section class="tb-bloc">
+    <h2 class="tb-section-titre">Autres outils</h2>
+    <dl class="tb-faits">
+        {% for b in autres %}
+        <div><dt>{{ b.nom }}</dt><dd>{{ b.licence }}. {{ b.role }}</dd></div>
+        {% endfor %}
+    </dl>
+</section>
+
+{% endif %}
+
+{% endblock %}

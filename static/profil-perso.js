@@ -275,9 +275,17 @@
             listePublications(etat.donnees.prompts, { grille: etat.vue === "grille" }));
     }
 
+    // Sur petit écran (voir espace.css, section 11), « Ami(e)s » remonte au-dessus de « À la une » et la carte
+    // « Statistiques » disparaît : ces trois cartes reçoivent une classe pour que le CSS puisse les repérer.
     function vueTout() {
+        const aLaUne = carteALaUne();
+        aLaUne.classList.add("carte-a-la-une");
+        const amis = carteAmis();
+        amis.classList.add("carte-amis");
+        const statistiques = carteStatistiques();
+        statistiques.classList.add("carte-statistiques");
         return el("div", { className: "profil-grille" },
-            el("div", { className: "profil-colonne" }, carteInformations(), carteALaUne(), carteAmis(), carteStatistiques()),
+            el("div", { className: "profil-colonne" }, carteInformations(), aLaUne, amis, statistiques),
             el("div", { className: "profil-colonne" }, carteComposer(), cartePublications()));
     }
 

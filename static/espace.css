@@ -1058,6 +1058,25 @@ body.page-espace::before {
         grid-template-columns: minmax(0, 1fr);
     }
 
+    /* Onglet « Tout » du profil, sur petit écran seulement : « Ami(e)s » passe au-dessus de « À la une »
+       et la carte « Statistiques » n'est pas affichée (sur ordinateur, rien ne change). */
+    .profil-colonne {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .profil-colonne > .carte-amis {
+        order: 1;
+    }
+
+    .profil-colonne > .carte-a-la-une {
+        order: 2;
+    }
+
+    .profil-colonne > .carte-statistiques {
+        display: none;
+    }
+
     .apropos-menu {
         position: static;
         flex-direction: row;

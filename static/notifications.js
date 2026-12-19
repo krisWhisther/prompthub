@@ -78,10 +78,9 @@
                 : "Ta demande d'examen a été refusée : ", titre];
         }
         if (notification.type === "signalement") {
-            // Deux textes honnêtes : une mesure a été prise, ou le signalement a été examiné sans suite.
-            return [notification.extrait === "traite"
-                ? "Merci pour ton signalement. Nous l'avons examiné et nous avons pris des mesures pour garantir la sécurité de la communauté et y ramener l'ordre."
-                : "Merci pour ton signalement. Nous l'avons examiné avec attention : aucune mesure n'était nécessaire pour le moment. N'hésite pas à nous signaler tout nouveau problème."];
+            // Un seul texte pour tous les signalements : la personne qui signale ne sait jamais si l'équipe a
+            // sanctionné ou classé sans suite. « Les mesures nécessaires » reste vrai dans les deux cas.
+            return ["Ton signalement a été pris en compte. Merci de nous aider à garder PromptHub sûr."];
         }
         if (notification.type === "groupe_modere") {
             return notification.extrait === "dissous"
@@ -100,7 +99,7 @@
             return "/tableau-de-bord/sanction/" + notification.prompt_id;
         }
         if (notification.type === "signalement") {
-            return "/regles";
+            return "/assistance/signalements/" + notification.prompt_id;
         }
         if (notification.type === "groupe_modere") {
             return notification.extrait === "dissous" ? "/messagerie" : "/messagerie?c=" + notification.prompt_id;
@@ -113,7 +112,7 @@
         const corps = el("div", { className: "notif-corps" },
             el("p", { className: "notif-texte" }, ...phrase(notification)),
             notification.type === "commentaire" ? el("p", { className: "notif-extrait" }, "« " + notification.extrait + " »") : null,
-            TYPES_MODERATION.includes(notification.type) ? el("p", { className: "notif-extrait" }, "Touche pour voir les détails") : null,
+            TYPES_MODERATION.includes(notification.type) || notification.type === "signalement" ? el("p", { className: "notif-extrait" }, "Touche pour voir les détails") : null,
             el("p", { className: "notif-date" }, dateRelative(notification.date)));
 
         return el("li", {},

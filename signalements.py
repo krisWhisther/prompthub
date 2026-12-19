@@ -18,7 +18,8 @@ Ce qu'il fait :
   contenu) ; pour un commentaire : le supprimer ; pour un groupe : le GELER (on peut lire mais plus
   écrire), le DISSOUDRE (propriétaire seulement) ou AVERTIR ses administrateurs (un vrai avertissement,
   avec des instructions) ;
-- le membre qui a signalé reçoit une notification de remerciement quand le signalement est traité ;
+- le membre qui a signalé reçoit une seule notification de remerciement quand l'équipe a décidé (traité ou classé : le même
+  message dans les deux cas, il ne connaît jamais la décision) ; elle mène à /assistance/signalements/<n> (assistance.py) ;
 - elle affiche aussi les AVIS donnés par les membres dans leur tableau de bord (table avis_moderation).
 
 Attention pour la mise en ligne (phase 6) : comme la messagerie, l'information « ce groupe est gelé »

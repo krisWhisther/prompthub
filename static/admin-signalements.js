@@ -367,7 +367,7 @@
             E.ouvrirFenetre({
                 titre: "Classer sans suite",
                 intro: "Le signalement est clos sans mesure. " + (autres ? "Les " + autres + " autre(s) signalement(s) ouvert(s) sur la même chose sont classés avec lui. " : "")
-                    + "Les membres qui ont signalé reçoivent un remerciement.",
+                    + "Les membres qui ont signalé reçoivent le même message de remerciement que pour un signalement traité : ils ne savent pas que le dossier est classé.",
                 champs: [{ nom: "note", type: "textarea", libelle: "Note pour l'équipe (facultatif)", aide: "Les membres ne la voient pas.", max: 300, placeholder: "Ex. : le contenu respecte les règles." }],
                 bouton: "Classer sans suite",
                 envoyer: function (valeurs) {

@@ -202,27 +202,8 @@ MENU_LATERAL = [
             connecte=True,
             bientot=False,
         ),
-        _page(
-            "signaler", "Signaler un problème", "drapeau",
-            "Un bug, un contenu abusif, une idée ? Dis-le-nous.",
-            [
-                "Un formulaire court avec capture d'écran facultative",
-                "Le suivi de tes signalements",
-            ],
-            connecte=False,
-        ),
-        _page(
-            "a-propos", "À propos de PromptHub", "info",
-            "Une bibliothèque de prompts IA à copier, partager et noter.",
-            paragraphes=[
-                "PromptHub est né comme un exercice d'apprentissage (HTML, CSS, JavaScript, Python, SQL et Java) "
-                "et grandit pas à pas en vrai projet : comptes, bibliothèque, favoris, notes, commentaires, messagerie en direct.",
-                "Prochaines étapes : un profil complet, la génération intelligente de prompts à partir de mots-clés, "
-                "puis la mise en ligne.",
-            ],
-            connecte=False,
-            bientot=False,
-        ),
+        _lien("Espace Assistance", "/assistance", "drapeau", connecte=True),
+        _lien("À propos de PromptHub", "/a-propos", "info"),
         _lien("Règles et conditions", "/regles", "document"),
     ]),
 ]
@@ -370,7 +351,11 @@ def page_espace():
 
 
 # Des pages de l'espace devenues de vraies pages ailleurs : les anciens liens continuent de marcher.
-REDIRECTIONS_PAGES = {"conditions": "/regles/conditions"}
+REDIRECTIONS_PAGES = {
+    "conditions": "/regles/conditions",
+    "signaler": "/assistance",
+    "a-propos": "/a-propos",
+}
 
 
 @espace.get("/espace/<slug>")
@@ -859,7 +844,7 @@ REQUETE_NOTIFICATIONS = """
     JOIN sanctions s ON s.id = e.sanction_id
     WHERE e.utilisateur_id = :moi AND e.decide_le IS NOT NULL
     UNION ALL
-    SELECT 'signalement', REPLACE(REPLACE(r.decide_le, 'T', ' '), 'Z', ''), 'PromptHub', r.id, r.objet, r.statut
+    SELECT 'signalement', REPLACE(REPLACE(r.decide_le, 'T', ' '), 'Z', ''), 'PromptHub', r.id, r.objet, ''
     FROM signalements r
     WHERE r.signaleur_id = :moi AND r.decide_le IS NOT NULL
     UNION ALL

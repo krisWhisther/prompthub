@@ -30,6 +30,7 @@ from sanctions import avertissement_en_attente, enregistrer_sanctions, inscripti
 from regles import enregistrer_regles
 from tableau_bord import enregistrer_tableau_bord
 from signalements import enregistrer_signalements
+from assistance import enregistrer_assistance
 
 DOSSIER = Path(__file__).resolve().parent
 CHEMIN_BASE = DOSSIER / "prompthub.db"
@@ -2112,6 +2113,8 @@ enregistrer_regles(app)
 enregistrer_tableau_bord(app)
 # Les signalements et la modération des groupes (file de la tour de contrôle) vivent dans signalements.py.
 enregistrer_signalements(app)
+# L'Espace Assistance (Vos signalements) et la page « À propos » vivent dans assistance.py.
+enregistrer_assistance(app)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5050)

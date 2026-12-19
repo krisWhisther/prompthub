@@ -1087,6 +1087,35 @@ a.tb-tuile:hover {
         font-size: 0.75rem;
     }
 
+    /* Vos signalements : l'état passe sous le titre pour laisser la place au texte. */
+    .tb-liste-etats .tb-ligne {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        column-gap: 0.7rem;
+        row-gap: 0.4rem;
+        align-items: center;
+    }
+
+    .tb-liste-etats .tb-ligne-icone {
+        grid-row: 1 / span 2;
+    }
+
+    .tb-liste-etats .tb-ligne-textes {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .tb-liste-etats .tb-badge {
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: start;
+    }
+
+    .tb-liste-etats .tb-ligne-fleche {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+    }
+
     .tb-faits div {
         flex-direction: column;
         gap: 0.15rem;

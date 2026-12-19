@@ -175,6 +175,10 @@ Les tables (`sanctions`, `examens`, `identites_bloquees`, `avis_moderation`) se 
 | `/tableau-de-bord/etat` | Santé du profil : problèmes liés au contenu, fonctionnalités (Actif ou Restreint), historique, « En savoir plus », « Donner mon avis ». |
 | `/tableau-de-bord/sanction/<n>` | Détails d'une décision : pourquoi, règle, message de l'équipe, options. Ouvert aussi depuis la notification. |
 | `/regles` | Les règles de la communauté, conditions d'utilisation et confidentialité (**brouillons**, publics). |
+| `/assistance` | L'Espace Assistance (Menu > Aide et assistance) : « Vos signalements », « Vos alertes », aide, règles. Réservé aux membres. |
+| `/assistance/signalements` | Les signalements que tu as envoyés, avec leur état : « En cours d'examen » puis « Pris en compte » (la décision de l'équipe n'est jamais montrée). |
+| `/assistance/signalements/<n>` | Le détail d'un signalement : date et heure, motif, ce que tu as écrit. Ouvert aussi depuis la notification de remerciement. |
+| `/a-propos` | Version, bibliothèques open source, confidentialité et conditions (public). |
 
 Les textes des règles sont dans `regles.py` (un dictionnaire par règle) : relis-les et complète-les avant la mise en ligne.
 
@@ -226,6 +230,7 @@ Tout le contenu du site est dans le fichier `prompthub.db`. Serveur arrêté, co
 | `sanctions.py` | Les sanctions : avertissements, suspensions, restrictions, contenus retirés, bannissements, demandes d'examen, pages « Compte suspendu » et « Compte banni ». |
 | `tableau_bord.py` | Le tableau de bord du membre (pages `/tableau-de-bord/...`, appel, avis). |
 | `signalements.py` | Les signalements des membres (prompts, commentaires, profils, messages, groupes), leur file dans la tour de contrôle et la modération des groupes. |
+| `assistance.py` | L'Espace Assistance (historique « Vos signalements », détail) et la page « À propos » avec la liste des bibliothèques open source. Le numéro de version affiché se change dans ce fichier (`VERSION`). |
 | `regles.py` | Les règles de la communauté, conditions d'utilisation et confidentialité (pages `/regles/...`). |
 | `generateur.py`, `generateur_donnees.py` | Le générateur de prompts : la logique, puis le vocabulaire et les modèles de phrases. |
 | `schema.sql` | La structure de la base de données. |

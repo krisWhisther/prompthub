@@ -67,6 +67,14 @@
         <rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>
     {%- elif nom == "livre-ouvert" -%}
         <path d="M12 6.5C10.5 5 8 4.5 4.5 4.5V18c3.5 0 6 .5 7.5 2 1.5-1.5 4-2 7.5-2V4.5C16 4.5 13.5 5 12 6.5z"/><path d="M12 6.5V20"/>
+    {%- elif nom == "signalement" -%}
+        <rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.2v5"/><path d="M12 16.2v.1"/>
+    {%- elif nom == "info" -%}
+        <circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><path d="M12 7.8v.1"/>
+    {%- elif nom == "base" -%}
+        <ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6"/><path d="M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/>
+    {%- elif nom == "bibliotheque" -%}
+        <rect x="5" y="3.5" width="14" height="13" rx="2.2"/><circle cx="12" cy="9" r="2.2"/><path d="M8.5 14c.7-1.6 2-2.4 3.5-2.4s2.8.8 3.5 2.4"/><path d="M7 20h10"/>
     {%- endif -%}
 </svg>
 {%- endmacro %}
