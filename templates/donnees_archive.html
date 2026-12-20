@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Mes données PromptHub — {{ d.compte.pseudo }}</title>
+    {# Cette page est écrite dans le fichier lisez-moi.html de l'archive « Vos données » (donnees_membre.py) :
+       elle doit fonctionner seule, sans le site : tout le style est ici. #}
+    <style>
+        :root {
+            --fond: #f6f7fb;
+            --surface: #ffffff;
+            --texte: #1d2233;
+            --doux: #5b6378;
+            --trait: #dfe2ec;
+            --accent: #5b4bdb;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --fond: #12141c;
+                --surface: #1b1e2a;
+                --texte: #e9ebf4;
+                --doux: #a0a7bd;
+                --trait: #2c3042;
+                --accent: #9a8cff;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 1.5rem 1rem 3rem;
+            background: var(--fond);
+            color: var(--texte);
+            font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+
+        main {
+            max-width: 52rem;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin: 0 0 0.25rem;
+            font-size: 1.9rem;
+        }
+
+        h2 {
+            margin: 2.2rem 0 0.75rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 2px solid var(--trait);
+            font-size: 1.3rem;
+        }
+
+        h3 {
+            margin: 0 0 0.25rem;
+            font-size: 1.05rem;
+        }
+
+        p {
+            margin: 0 0 0.75rem;
+        }
+
+        .doux {
+            color: var(--doux);
+            font-size: 0.9rem;
+        }
+
+        .carte {
+            margin: 0 0 0.75rem;
+            padding: 0.9rem 1rem;
+            border: 1px solid var(--trait);
+            border-radius: 12px;
+            background: var(--surface);
+        }
+
+        .texte {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .champs {
+            display: grid;
+            grid-template-columns: max-content 1fr;
+            gap: 0.35rem 1rem;
+            margin: 0;
+        }
+
+        .champs dt {
+            color: var(--doux);
+        }
+
+        .champs dd {
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .sommaire {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin: 1rem 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .sommaire a {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            border: 1px solid var(--trait);
+            border-radius: 999px;
+            background: var(--surface);
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .etiquette {
+            display: inline-block;
+            margin: 0 0.3rem 0.2rem 0;
+            padding: 0.05rem 0.6rem;
+            border-radius: 999px;
+            background: var(--fond);
+            border: 1px solid var(--trait);
+            font-size: 0.85rem;
+        }
+
+        .conversation > summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .message {
+            margin: 0.6rem 0 0;
+            padding: 0.5rem 0.75rem;
+            border-radius: 10px;
+            background: var(--fond);
+        }
+
+        .message.moi {
+            border-left: 4px solid var(--accent);
+        }
+
+        .message .qui {
+            display: block;
+            color: var(--doux);
+            font-size: 0.85rem;
+        }
+
+        .message img {
+            display: block;
+            max-width: min(100%, 22rem);
+            margin-top: 0.4rem;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th,
+        td {
+            padding: 0.4rem 0.5rem;
+            border-bottom: 1px solid var(--trait);
+            text-align: left;
+            vertical-align: top;
+        }
+    </style>
+</head>
+<body>
+<main>
+
+    <h1>Mes données PromptHub</h1>
+    <p class="doux">Pour {{ d.compte.pseudo }} · archive préparée le {{ joli(d.genere_le) }}</p>
+    <p>
+        Voici une copie de ce que PromptHub garde sur toi. Cette page se lit toute seule, sans connexion. Le fichier
+        <strong>donnees.json</strong>, dans la même archive, contient les mêmes informations pour un autre logiciel, et le
+        dossier <strong>images</strong> contient les images de tes conversations.
+    </p>
+
+    <ul class="sommaire">
+        <li><a href="#compte">Compte</a></li>
+        {% if d.profil %}<li><a href="#profil">Profil</a></li>{% endif %}
+        <li><a href="#prompts">Prompts ({{ d.prompts|length }})</a></li>
+        <li><a href="#favoris">Favoris ({{ d.favoris|length }})</a></li>
+        <li><a href="#notes">Notes ({{ d.notes|length }})</a></li>
+        <li><a href="#commentaires">Commentaires ({{ d.commentaires|length }})</a></li>
+        <li><a href="#videos">Vidéos ({{ d.videos|length }})</a></li>
+        <li><a href="#conversations">Conversations ({{ d.conversations|length }})</a></li>
+        <li><a href="#moderation">Modération</a></li>
+        <li><a href="#signalements">Signalements ({{ d.signalements|length }})</a></li>
+        <li><a href="#historique">Historique</a></li>
+    </ul>
+
+    <h2 id="compte">Compte</h2>
+    <div class="carte">
+        <dl class="champs">
+            <dt>Pseudo</dt>
+            <dd>{{ d.compte.pseudo }}</dd>
+            {% if d.compte.prenom or d.compte.nom %}
+            <dt>Nom</dt>
+            <dd>{{ d.compte.prenom or "" }} {{ d.compte.nom or "" }}</dd>
+            {% endif %}
+            <dt>Adresse e-mail</dt>
+            <dd>{{ d.compte.email or "Aucune" }}{% if d.compte.email %} ({{ "confirmée" if d.compte.email_confirme else "non confirmée" }}){% endif %}</dd>
+            <dt>Connexion</dt>
+            <dd>{{ d.compte.connexion }}</dd>
+            <dt>Compte créé le</dt>
+            <dd>{{ joli(d.compte.cree_le) }}</dd>
+        </dl>
+    </div>
+
+    {% if d.profil %}
+    <h2 id="profil">Profil</h2>
+    <div class="carte">
+        <dl class="champs">
+            {% for ligne in d.profil %}
+            <dt>{{ ligne.champ }}</dt>
+            <dd class="texte">{{ ligne.valeur }}</dd>
+            {% endfor %}
+        </dl>
+    </div>
+    {% endif %}
+
+    <h2 id="prompts">Prompts publiés</h2>
+    {% for prompt in d.prompts %}
+    <div class="carte">
+        <h3>{{ prompt.titre }}</h3>
+        <p class="doux">{{ prompt.categorie }} · {{ joli(prompt.cree_le) }} · {{ prompt.likes }} « j'aime »</p>
+        <p class="texte">{{ prompt.contenu }}</p>
+        {% for tag in prompt.tags %}<span class="etiquette">{{ tag }}</span>{% endfor %}
+    </div>
+    {% else %}
+    <p class="doux">Aucun prompt publié.</p>
+    {% endfor %}
+
+    <h2 id="favoris">Favoris</h2>
+    {% for favori in d.favoris %}
+    <p>{{ favori.prompt }} <span class="doux">· ajouté le {{ joli(favori.ajoute_le) }}</span></p>
+    {% else %}
+    <p class="doux">Aucun favori.</p>
+    {% endfor %}
+
+    <h2 id="notes">Notes données</h2>
+    {% for note in d.notes %}
+    <p>{{ note.prompt }} : {{ note.etoiles }} / 5 <span class="doux">· {{ joli(note.cree_le) }}</span></p>
+    {% else %}
+    <p class="doux">Aucune note.</p>
+    {% endfor %}
+
+    <h2 id="commentaires">Commentaires</h2>
+    {% for commentaire in d.commentaires %}
+    <div class="carte">
+        <p class="doux">Sous « {{ commentaire.prompt or "un prompt supprimé" }} » · {{ joli(commentaire.cree_le) }}</p>
+        <p class="texte">{{ commentaire.contenu }}</p>
+    </div>
+    {% else %}
+    <p class="doux">Aucun commentaire.</p>
+    {% endfor %}
+
+    <h2 id="videos">Vidéos de ton profil</h2>
+    {% for video in d.videos %}
+    <div class="carte">
+        <h3>{{ video.titre }}</h3>
+        <p class="doux">{{ joli(video.cree_le) }}{% if video.prompt %} · liée au prompt « {{ video.prompt }} »{% endif %}</p>
+        {% if video.description %}<p class="texte">{{ video.description }}</p>{% endif %}
+        <p class="texte doux">{{ video.adresse }}</p>
+    </div>
+    {% else %}
+    <p class="doux">Aucune vidéo.</p>
+    {% endfor %}
+
+    <h2 id="conversations">Conversations</h2>
+    <p class="doux">Les conversations sont complètes : les messages des autres membres y figurent aussi, comme tu les voyais dans la messagerie.</p>
+    {% for conversation in d.conversations %}
+    <details class="carte conversation">
+        <summary>{{ conversation.type }} · {{ conversation.titre }} ({{ conversation.messages|length }} message{{ "s" if conversation.messages|length > 1 else "" }})</summary>
+        {% if conversation.membres %}<p class="doux">Avec : {{ conversation.membres|join(", ") }}</p>{% endif %}
+        {% for message in conversation.messages %}
+        <div class="message{{ ' moi' if message.moi else '' }}">
+            <span class="qui">{{ "Toi" if message.moi else message.auteur }} · {{ joli(message.cree_le) }}</span>
+            {% if message.supprime %}
+            <em>(message supprimé)</em>
+            {% else %}
+            {% if message.contenu %}<span class="texte">{{ message.contenu }}</span>{% endif %}
+            {% if message.prompt %}<span class="doux">Prompt partagé : « {{ message.prompt }} »</span>{% endif %}
+            {% if message.image %}
+            <a href="{{ message.image }}"><img src="{{ message.image }}" alt="Image envoyée dans la conversation"></a>
+            {% elif message.a_une_image %}
+            <em>(image indisponible)</em>
+            {% endif %}
+            {% endif %}
+        </div>
+        {% else %}
+        <p class="doux">Aucun message.</p>
+        {% endfor %}
+    </details>
+    {% else %}
+    <p class="doux">Aucune conversation.</p>
+    {% endfor %}
+
+    <h2 id="moderation">Décisions de modération</h2>
+    {% for decision in d.moderation.decisions %}
+    <div class="carte">
+        <h3>{{ decision.type }}</h3>
+        <p class="doux">{{ joli(decision.cree_le) }}{% if decision.fin_le %} · jusqu'au {{ joli(decision.fin_le) }}{% endif %}{% if decision.leve_le %} · levée le {{ joli(decision.leve_le) }}{% endif %}</p>
+        <p><strong>Motif :</strong> {{ decision.motif }}</p>
+        <p class="texte"><strong>Message de l'équipe :</strong> {{ decision.message }}</p>
+        {% if decision.fonctions %}<p><strong>Fonctionnalités concernées :</strong> {{ decision.fonctions|join(", ") }}</p>{% endif %}
+        {% if decision.contenu_supprime %}
+        <p class="texte doux"><strong>Contenu supprimé :</strong> {{ decision.contenu_supprime.titre }}{% if decision.contenu_supprime.texte %} — {{ decision.contenu_supprime.texte }}{% endif %}</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+    {% for examen in d.moderation.demandes_d_examen %}
+    <div class="carte">
+        <h3>Demande d'examen : {{ examen.statut }}</h3>
+        <p class="doux">Envoyée le {{ joli(examen.cree_le) }}{% if examen.decide_le %} · réponse le {{ joli(examen.decide_le) }}{% endif %}</p>
+        <p class="texte">{{ examen.message }}</p>
+        {% if examen.reponse %}<p class="texte"><strong>Réponse :</strong> {{ examen.reponse }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    {% for avis in d.moderation.avis_donnes %}
+    <p class="doux">Avis donné le {{ joli(avis.cree_le) }} : {{ avis.note }} / 5{% if avis.commentaire %} — {{ avis.commentaire }}{% endif %}</p>
+    {% endfor %}
+    {% if not d.moderation.decisions and not d.moderation.demandes_d_examen and not d.moderation.avis_donnes %}
+    <p class="doux">Aucune décision de modération.</p>
+    {% endif %}
+
+    <h2 id="signalements">Signalements que tu as envoyés</h2>
+    {% for signalement in d.signalements %}
+    <div class="carte">
+        <h3>{{ signalement.cible }}</h3>
+        <p class="doux">{{ signalement.type }} · {{ joli(signalement.cree_le) }}</p>
+        <p><strong>Motif :</strong> {{ signalement.motif }}</p>
+        {% if signalement.details %}<p class="texte">{{ signalement.details }}</p>{% endif %}
+    </div>
+    {% else %}
+    <p class="doux">Aucun signalement.</p>
+    {% endfor %}
+
+    <h2 id="historique">Historique d'activité</h2>
+    {% if d.historique %}
+    <p class="doux">Les {{ d.historique|length }} derniers événements. Les adresses IP sont effacées automatiquement au bout de 90 jours.</p>
+    <table>
+        <thead>
+            <tr><th>Date</th><th>Événement</th><th>Adresse IP</th></tr>
+        </thead>
+        <tbody>
+            {% for evenement in d.historique %}
+            <tr>
+                <td>{{ joli(evenement.cree_le) }}</td>
+                <td>{{ evenement.evenement }}{% if evenement.detail %} ({{ evenement.detail }}){% endif %}</td>
+                <td>{{ evenement.adresse_ip }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="doux">Aucun événement.</p>
+    {% endif %}
+
+</main>
+</body>
+</html>

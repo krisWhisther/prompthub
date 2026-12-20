@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <script>
+        // Avant même l'affichage : reprend le thème choisi (même clé que CLE_THEME dans
+        // script.js) pour éviter un flash de la mauvaise couleur.
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem("prompthub-theme") === "light" ? "light" : "dark";
+        } catch (erreur) {
+            document.documentElement.dataset.theme = "dark";
+        }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Page personnelle : jamais dans un moteur de recherche. -->
+    <meta name="robots" content="noindex, nofollow">
+    <title>Compte supprimé — PromptHub</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='compte-suspendu.css') }}">
+    <script src="{{ url_for('static', filename='donnees-membre.js') }}" defer></script>
+</head>
+<body class="cs-page">
+
+    {# Où arrive un membre dont le compte a été fermé par un administrateur : en attente de l'effacement définitif
+       (30 jours), il peut seulement télécharger ses données (donnees_membre.py). #}
+    <main id="cs" class="cs-carte cs-calme">
+
+        <span class="cs-avatar" style="--teinte: {{ teinte }};" aria-hidden="true">{{ initiale }}</span>
+        <h1 class="cs-titre">Compte supprimé</h1>
+        <p class="cs-qui">{{ nom }}</p>
+
+        <p class="cs-texte">
+            Ton compte a été fermé le <time datetime="{{ depuis }}">{{ depuis_texte }}</time> : tu ne peux plus utiliser PromptHub avec ce compte.
+        </p>
+        <p class="cs-texte">
+            Tes données sont conservées jusqu'au <time datetime="{{ jusqu }}">{{ jusqu_texte }}</time>. Ce jour-là, ton compte et tout ce qui le concerne sont effacés définitivement.
+            D'ici là, tu peux télécharger une copie de tes données.
+        </p>
+
+        <p class="cs-actions">
+            <a class="cs-bouton cs-bouton-principal" href="/mes-donnees">Télécharger vos données</a>
+            <a class="cs-bouton cs-bouton-discret" href="/regles">Lire les règles</a>
+        </p>
+
+        <p class="cs-actions cs-pied"><button id="cs-deconnexion" class="cs-bouton cs-bouton-discret" type="button">Se déconnecter</button></p>
+
+    </main>
+
+</body>
+</html>

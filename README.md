@@ -152,7 +152,7 @@ Dans la tour de contrôle, ouvre la vue « Membres » puis la fiche d'un membre 
 | Bannir | Comme une suspension sans fin, sans demande d'examen possible. Son adresse e-mail (avec ses variantes `+quelquechose`, et les points d'une adresse Gmail) et son compte de réseau social ne peuvent plus servir à créer un compte. | Propriétaire |
 | Lever une sanction | La suspension ou le bannissement s'arrête tout de suite. | Propriétaire et administrateurs (suspension) ; propriétaire seul (bannissement) |
 | Nommer ou retirer un administrateur | Donne ou retire l'accès à la tour de contrôle. | Propriétaire |
-| Supprimer le compte | Efface le compte et ses données (comme `supprimer_compte.py`) ; il faut retaper le pseudo. | Propriétaire |
+| Supprimer le compte | Ferme le compte **en deux temps** (voir « Vos données et la suppression en deux temps » plus bas) ; il faut retaper le pseudo. | Propriétaire |
 
 Les règles :
 
@@ -164,8 +164,28 @@ Les règles :
 - Chaque action est notée dans le journal (catégorie « Administration », gardée sans limite). Sans `email_config.json`, les e-mails envoyés aux membres s'affichent dans le terminal du serveur.
 - Les adresses bannies ne sont pas gardées en clair, seulement une empreinte calculée avec la clé `secret_key.txt` : ne change pas ce fichier, sinon les bannissements existants ne bloqueraient plus les inscriptions.
 - Quand un compte est supprimé, ses sanctions restent dans la base avec son pseudo (sans son numéro de compte) ; ses demandes d'examen sont effacées.
+- Un compte fermé (« En suppression ») ne peut plus recevoir de sanction : les boutons de sa fiche se limitent à « Renvoyer le lien… » et « Effacer maintenant… ».
 
 Les tables (`sanctions`, `examens`, `identites_bloquees`, `avis_moderation`) se créent toutes seules au premier lancement. La table `sanctions` est reconstruite une fois, automatiquement, pour accepter les nouveaux types (restriction, contenu retiré) : les sanctions existantes sont conservées.
+
+## Vos données et la suppression en deux temps
+
+**« Vos données »** (`/mes-donnees`, entrée « Vos données » du menu « Paramètres et confidentialité ») : chaque membre télécharge une copie de tout ce que PromptHub garde sur lui, dans un fichier ZIP :
+
+- `lisez-moi.html` : tout, lisible dans un navigateur, sans connexion ;
+- `donnees.json` : les mêmes informations pour un autre logiciel ;
+- `images/` : les images de ses conversations.
+
+Le ZIP contient le compte, le profil, les prompts, favoris, notes, commentaires, vidéos, les **conversations entières** (les messages des autres membres y sont aussi), les décisions de modération reçues, les signalements envoyés (jamais la décision de l'équipe) et l'historique d'activité. Jamais le mot de passe. Le téléchargement demande le mot de passe (une case à cocher pour un compte de réseau social), est limité à 3 fois par jour, et reste possible quand le compte est **suspendu, banni ou fermé** : le bouton « Télécharger vos données » figure sur les pages « Compte suspendu », « Compte banni » et « Compte supprimé ».
+
+**Supprimer le compte** (propriétaire, fiche du membre) se fait en deux temps :
+
+1. **Tout de suite** : une archive des données est préparée et gardée sur le serveur (`televersements/archives/`) ; un lien personnel de téléchargement est envoyé par e-mail ; les données du compte sont effacées du site ; le membre ne peut plus que télécharger ses données (page « Compte supprimé »). La fiche affiche « En suppression », avec la date d'effacement et l'état de l'e-mail. Cette étape ne peut pas être annulée.
+2. **30 jours plus tard** : le compte, l'archive et le lien sont effacés définitivement, automatiquement (au démarrage du site, puis une fois par heure). Le propriétaire peut aussi le faire tout de suite (« Effacer maintenant… ») ou renvoyer le lien par e-mail (« Renvoyer le lien… »).
+
+Ce qui reste après l'effacement définitif : les prompts écrits par le compte (sans auteur), et l'historique de l'équipe (sanctions, signalements, journal) avec le pseudo mais sans le numéro de compte. Pendant les 30 jours, le pseudo et l'e-mail restent réservés. Si l'e-mail du lien n'a pas pu partir, la fiche l'indique : « Renvoyer le lien… » le renvoie. Un compte sans adresse e-mail (réseau social) télécharge ses données en se connectant.
+
+Dans `.gitignore`, `televersements/` est déjà ignoré : les archives ne partent jamais sur GitHub. Les colonnes `supprime_le` et `purge_le` (table `utilisateurs`) et la table `archives_donnees` se créent toutes seules au premier lancement.
 
 ## Le tableau de bord du membre et les règles
 
@@ -179,6 +199,9 @@ Les tables (`sanctions`, `examens`, `identites_bloquees`, `avis_moderation`) se 
 | `/assistance/signalements` | Les signalements que tu as envoyés, avec leur état : « En cours d'examen » puis « Pris en compte » (la décision de l'équipe n'est jamais montrée). |
 | `/assistance/signalements/<n>` | Le détail d'un signalement : date et heure, motif, ce que tu as écrit. Ouvert aussi depuis la notification de remerciement. |
 | `/a-propos` | Version, bibliothèques open source, confidentialité et conditions (public). |
+| `/mes-donnees` | « Vos données » : télécharger une copie de ses données (aussi pour un compte suspendu, banni ou fermé). |
+| `/compte-supprime` | La page d'un compte fermé, en attente de l'effacement définitif (30 jours). |
+| `/donnees/<jeton>` | Le lien personnel reçu par e-mail pour télécharger l'archive d'un compte fermé (sans connexion). |
 
 Les textes des règles sont dans `regles.py` (un dictionnaire par règle) : relis-les et complète-les avant la mise en ligne.
 
@@ -205,7 +228,7 @@ Sans `email_config.json`, le code et le lien s'affichent dans le terminal du ser
 python supprimer_compte.py PSEUDO_OU_EMAIL
 ```
 
-L'outil montre ce qui va être supprimé, demande de taper `OUI`, fait une copie de sécurité de la base (`sauvegarde_AAAAMMJJ-HHMMSS.db`) puis supprime le compte et ses données. Les prompts écrits par ce compte sont conservés, sans auteur. Ses sanctions restent dans l'historique, sans son numéro de compte. Un compte administrateur ne peut pas être supprimé avec cet outil. Arrête le serveur avant de le lancer. (Le propriétaire peut aussi supprimer un membre depuis sa fiche dans la tour de contrôle.)
+L'outil montre ce qui va être supprimé, demande de taper `OUI`, fait une copie de sécurité de la base (`sauvegarde_AAAAMMJJ-HHMMSS.db`) puis supprime le compte et ses données. Les prompts écrits par ce compte sont conservés, sans auteur. Ses sanctions restent dans l'historique, sans son numéro de compte. Un compte administrateur ne peut pas être supprimé avec cet outil. Arrête le serveur avant de le lancer. Il supprime tout de suite, sans les 30 jours ni l'archive. (Le propriétaire peut aussi fermer le compte d'un membre depuis sa fiche dans la tour de contrôle : c'est la suppression en deux temps, voir « Vos données et la suppression en deux temps ».)
 
 ### Changer un mot de passe (secours)
 
@@ -235,12 +258,13 @@ Tout le contenu du site est dans le fichier `prompthub.db`. Serveur arrêté, co
 | `generateur.py`, `generateur_donnees.py` | Le générateur de prompts : la logique, puis le vocabulaire et les modèles de phrases. |
 | `schema.sql` | La structure de la base de données. |
 | `prompts_depart.sql` | Les prompts ajoutés à la création d'une base neuve. |
-| `supprimer_compte.py` | L'outil de suppression de compte. |
+| `donnees_membre.py` | « Vos données » (archive ZIP téléchargeable) et la suppression de compte en deux temps (fermeture, lien par e-mail, effacement définitif après 30 jours). |
+| `supprimer_compte.py` | L'outil de suppression de compte (aussi utilisé par le site pour effacer les données d'un compte fermé). |
 | `changer_mot_de_passe.py` | L'outil de secours pour changer un mot de passe. |
 | `IdeeServeur.java` | Le serveur Java d'idées (facultatif). |
 | `templates/` | Les pages HTML (dont `admin.html`, la tour de contrôle). |
 | `static/` | Le CSS, le JavaScript et l'icône du site. |
-| `televersements/` | Les images envoyées dans la messagerie et les images gardées comme preuve d'un signalement (créé automatiquement, jamais sur GitHub). |
+| `televersements/` | Les images envoyées dans la messagerie, les images gardées comme preuve d'un signalement et les archives « Vos données » des comptes fermés (créé automatiquement, jamais sur GitHub). |
 
 ## Avant une mise en ligne
 

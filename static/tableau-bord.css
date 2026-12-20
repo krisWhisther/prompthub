@@ -1125,3 +1125,41 @@ a.tb-tuile:hover {
         text-align: left;
     }
 }
+
+/* ---------- « Vos données » (templates/donnees_page.html) ---------- */
+.dm-intro {
+    margin-bottom: 1.25rem;
+}
+
+.dm-formulaire label {
+    margin-top: 0.25rem;
+}
+
+.dm-champ {
+    width: 100%;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--texte);
+    font: inherit;
+}
+
+.dm-champ:focus-visible,
+.dm-case input:focus-visible {
+    outline: 2px solid var(--accent-clair);
+    outline-offset: 2px;
+}
+
+.dm-formulaire .dm-case {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0.25rem 0 0;
+}
+
+.dm-case input {
+    width: 1.2rem;
+    height: 1.2rem;
+    accent-color: var(--accent);
+}

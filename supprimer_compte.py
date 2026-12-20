@@ -82,6 +82,21 @@ def groupes_sans_autre_admin(base, utilisateur_id):
     ).fetchall()
 
 
+def passer_les_groupes(base, utilisateur_id):
+    """Un groupe dont ce compte est le seul administrateur passe au membre le plus ancien du groupe
+    (sinon il resterait sans chef)."""
+    for groupe in groupes_sans_autre_admin(base, utilisateur_id):
+        successeur = base.execute(
+            "SELECT utilisateur_id FROM membres_conversation WHERE conversation_id = ? AND utilisateur_id != ? "
+            "ORDER BY rejoint_le, utilisateur_id LIMIT 1",
+            (groupe[0], utilisateur_id),
+        ).fetchone()
+        base.execute(
+            "UPDATE membres_conversation SET role = 'admin' WHERE conversation_id = ? AND utilisateur_id = ?",
+            (groupe[0], successeur[0]),
+        )
+
+
 def resume(base, utilisateur_id, tables):
     lignes = []
     lignes.append(("prompts écrits (conservés, sans auteur)", compter(base, "SELECT COUNT(*) FROM prompts WHERE auteur_id = ?", (utilisateur_id,))))
@@ -113,7 +128,11 @@ def resume(base, utilisateur_id, tables):
     return lignes
 
 
-def supprimer(base, utilisateur_id, tables):
+def effacer_donnees(base, utilisateur_id, tables):
+    """Efface tout ce que le compte avait sur le site, SAUF la ligne du compte elle-même (supprimer() la
+    retire ensuite). C'est ce qu'utilise la fermeture d'un compte en deux temps (donnees_membre.py) :
+    les données disparaissent tout de suite, la ligne du compte reste 30 jours puis est supprimée à son tour.
+    On peut l'appeler plusieurs fois de suite : la deuxième fois, il n'y a plus rien à effacer."""
     # Conversations privées : on supprime tout (accusés, messages, membres, conversation).
     prives = [
         ligne[0]
@@ -166,6 +185,14 @@ def supprimer(base, utilisateur_id, tables):
 
     # Ses prompts restent, sans auteur.
     base.execute("UPDATE prompts SET auteur_id = NULL WHERE auteur_id = ?", (utilisateur_id,))
+    
+    
+def supprimer(base, utilisateur_id, tables):
+    """Supprime le compte pour de bon : ses données (effacer_donnees), ses archives « Vos données » s'il y
+    en a, puis sa ligne dans la table des comptes."""
+    effacer_donnees(base, utilisateur_id, tables)
+    if "archives_donnees" in tables:
+        base.execute("DELETE FROM archives_donnees WHERE utilisateur_id = ?", (utilisateur_id,))
     base.execute("DELETE FROM utilisateurs WHERE id = ?", (utilisateur_id,))
 
 

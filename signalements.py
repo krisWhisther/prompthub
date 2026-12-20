@@ -303,7 +303,7 @@ def preparer_preuve(db, objet, objet_id, moi, pseudo, details):
             preuve={"texte": ligne["contenu"], "prompt_id": ligne["prompt_id"], "prompt_titre": ligne["prompt"], "cree_le": ligne["cree_le"]},
         )
     elif objet == "profil":
-        ligne = db.execute("SELECT id, nom_utilisateur, est_admin, cree_le FROM utilisateurs WHERE id = ?", (objet_id,)).fetchone()
+        ligne = db.execute("SELECT id, nom_utilisateur, est_admin, cree_le FROM utilisateurs WHERE id = ? AND supprime_le IS NULL", (objet_id,)).fetchone()
         if ligne is None:
             raise ErreurSignalement("Ce membre n'existe plus.", 404)
         profil = db.execute("SELECT donnees FROM profils_espace WHERE utilisateur_id = ?", (objet_id,)).fetchone()

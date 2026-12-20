@@ -96,7 +96,6 @@
     // options : titre, intro (texte ou nœud), champs [...], bouton, ton ("danger" ou rien),
     // envoyer(valeurs) -> Promise<{ ok, erreur }>, apres(donnees) quand c'est fait.
     // Un champ : { nom, type: "select" | "textarea" | "texte" | "mot-de-passe", libelle, aide,
-    // options [[valeur, libellé]], valeur, min, max, attendu (texte à retaper) }.
     // options [[valeur, libellé]], valeur (choix ou texte de départ), cochees, min, max, attendu (texte à retaper) }.
     function ouvrirFenetre(options) {
         const dialogue = el("dialog", { classe: "adm-fenetre", "aria-labelledby": "adm-fenetre-titre" });
@@ -632,18 +631,66 @@
             ouvrirFenetre({
                 titre: "Supprimer le compte de " + prenom,
                 intro: el("div", null, [
-                    el("p", null, "Cette action est définitive. Sont supprimés : le compte, ses commentaires, ses favoris, ses notes, ses conversations privées et ses messages de groupe. Ses prompts restent dans la bibliothèque, sans auteur."),
-                    el("p", null, "Son e-mail redevient libre : il pourra se réinscrire. Pour l'en empêcher, bannis-le plutôt.")
+                    el("p", null, "Le compte est fermé tout de suite : " + prenom + " ne peut plus rien faire sur le site. Ses données (commentaires, favoris, notes, conversations privées, messages de groupe, profil, vidéos) sont effacées du site. Ses prompts restent dans la bibliothèque, sans auteur."),
+                    el("p", null, "Une archive de ses données est préparée, et un lien pour la télécharger lui est envoyé par e-mail s'il en a un. Il peut aussi la télécharger en se connectant. Au bout de 30 jours, le compte et l'archive sont effacés définitivement : cette étape est irréversible."),
+                    el("p", null, "Son e-mail ne redevient libre qu'à ce moment-là. Pour l'empêcher de se réinscrire, bannis-le plutôt.")
                 ]),
                 champs: [
                     { nom: "confirmation", type: "texte", libelle: "Retape son pseudo : " + prenom, attendu: prenom },
                     champMotDePasse()
                 ],
-                bouton: "Supprimer définitivement",
+                bouton: "Fermer le compte",
                 ton: "danger",
                 controler: controleMotDePasse,
                 envoyer: function (valeurs) {
                     return envoyer("/api/admin/membres/" + membre.id + "/supprimer", { confirmation: valeurs.confirmation, mot_de_passe: valeurs.mot_de_passe });
+                },
+                apres: function (resultat) {
+                    let phrase = "Compte fermé. Effacement définitif le " + dateComplete(resultat.purge_le) + ". ";
+                    if (resultat.email === 1) {
+                        phrase += "Le lien pour télécharger ses données a été envoyé par e-mail.";
+                    } else if (resultat.email === 0) {
+                        phrase += "L'e-mail n'a pas pu partir : utilise « Renvoyer le lien » plus tard. Il peut aussi télécharger ses données en se connectant.";
+                    } else {
+                        phrase += "Il n'a pas d'adresse e-mail : il pourra télécharger ses données en se connectant.";
+                    }
+                    actualiser(phrase);
+                }
+            });
+        }
+
+        // Un compte fermé (« En suppression ») : renvoyer le lien par e-mail, ou tout effacer sans attendre les 30 jours.
+        function renvoyerLien() {
+            ouvrirFenetre({
+                titre: "Renvoyer le lien à " + prenom,
+                intro: "Un nouveau lien pour télécharger ses données est envoyé par e-mail. L'ancien lien cesse de fonctionner.",
+                champs: [],
+                bouton: "Envoyer le lien",
+                envoyer: function () {
+                    return envoyer("/api/admin/membres/" + membre.id + "/renvoyer-lien", {});
+                },
+                apres: function (resultat) {
+                    actualiser(resultat.email === 1 ? "Lien envoyé par e-mail." : "L'e-mail n'a pas pu partir : vérifie la configuration des e-mails, puis réessaie.");
+                }
+            });
+        }
+
+        function effacerMaintenant() {
+            ouvrirFenetre({
+                titre: "Effacer définitivement le compte de " + prenom,
+                intro: el("div", null, [
+                    el("p", null, "Sans attendre la fin des 30 jours, le compte, son archive et le lien de téléchargement sont effacés pour de bon. " + prenom + " ne pourra plus récupérer ses données."),
+                    el("p", null, "Cette action est irréversible.")
+                ]),
+                champs: [
+                    { nom: "confirmation", type: "texte", libelle: "Retape son pseudo : " + prenom, attendu: prenom },
+                    champMotDePasse()
+                ],
+                bouton: "Effacer définitivement",
+                ton: "danger",
+                controler: controleMotDePasse,
+                envoyer: function (valeurs) {
+                    return envoyer("/api/admin/membres/" + membre.id + "/effacer", { confirmation: valeurs.confirmation, mot_de_passe: valeurs.mot_de_passe });
                 },
                 apres: function () {
                     if (rappels && rappels.retourListe) {
@@ -660,6 +707,19 @@
 
         function ligneStatut() {
             const statut = donnees.statut;
+            if (statut.etat === "en_suppression") {
+                let courrier = "Pas d'adresse e-mail : il télécharge ses données en se connectant.";
+                if (statut.email_envoye === 1) {
+                    courrier = "Lien de téléchargement envoyé par e-mail.";
+                } else if (statut.email_envoye === 0) {
+                    courrier = "L'e-mail avec le lien n'a pas pu partir.";
+                }
+                return el("p", { classe: "adm-mod-statut", "data-etat": "en_suppression" }, [
+                    badge("En suppression", "alerte"),
+                    " Compte fermé le " + dateComplete(statut.supprime_le) + ", effacement définitif le " + dateComplete(statut.purge_le) + ". " + courrier,
+                    statut.telechargements ? " Archive téléchargée " + statut.telechargements + " fois." : ""
+                ]);
+            }
             if (statut.etat === "banni") {
                 return el("p", { classe: "adm-mod-statut", "data-etat": "banni" }, [badge("Banni", "alerte"), " Son e-mail et son compte de réseau social ne peuvent plus servir à s'inscrire."]);
             }
@@ -698,6 +758,15 @@
             const droits = donnees.droits;
             const etat = donnees.statut.etat;
             const actions = [];
+            if (etat === "en_suppression") {
+                if (donnees.statut.a_un_email) {
+                    actions.push(bouton("Renvoyer le lien…", renvoyerLien));
+                }
+                if (droits.supprimer) {
+                    actions.push(bouton("Effacer maintenant…", effacerMaintenant, "danger"));
+                }
+                return actions;
+            }
             if (droits.avertir && etat !== "banni") {
                 actions.push(bouton("Avertir", avertir));
             }
@@ -866,6 +935,8 @@
                     ajouter(pastille, badge("banni", "alerte"));
                 } else if (statut.etat === "suspendu") {
                     ajouter(pastille, badge("suspendu", "attention"));
+                } else if (statut.etat === "en_suppression") {
+                    ajouter(pastille, badge("en suppression", "alerte"));
                 }
             }
         });
@@ -917,6 +988,8 @@
                 ajouter(places[identifiant], badge("Banni", "alerte"));
             } else if (etat.etat === "suspendu") {
                 ajouter(places[identifiant], badge("Suspendu", "attention"));
+            } else if (etat.etat === "en_suppression") {
+                ajouter(places[identifiant], badge("En suppression", "alerte"));
             }
             if (etat.examen) {
                 ajouter(places[identifiant], badge("Examen demandé", "admin"));

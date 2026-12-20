@@ -38,7 +38,11 @@
     {# Un membre suspendu n'a pas la bande complète : seulement un retour vers sa page de suspension. #}
     <header class="tb-bandeau">
         <span class="tb-bandeau-nom">PromptHub</span>
+        {% if compte_ferme %}
+        <a class="tb-bandeau-lien" href="/compte-supprime">Retour à mon compte</a>
+        {% else %}
         <a class="tb-bandeau-lien" href="/compte-suspendu">Retour à ma suspension</a>
+        {% endif %}
     </header>
     {% else %}
     {% include "_entete.html" %}

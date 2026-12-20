@@ -520,14 +520,24 @@ def est_suspendu():
         return False
     import sanctions
 
-    return sanctions.sanction_bloquante(identifiant) is not None
+    return sanctions.sanction_bloquante(identifiant) is not None or sanctions.compte_ferme(identifiant) is not None
+
+
+def est_ferme():
+    """True si le membre connecté a un compte fermé (en attente d'effacement : voir donnees_membre.py)."""
+    identifiant = session.get("utilisateur_id")
+    if not identifiant:
+        return False
+    import sanctions
+
+    return sanctions.compte_ferme(identifiant) is not None
 
 
 # ============================================================
 # 4. Les pages
 # ============================================================
 def contexte_commun():
-    return {"suspendu": est_suspendu(), "mise_a_jour": DERNIERE_MISE_A_JOUR}
+    return {"suspendu": est_suspendu(), "compte_ferme": est_ferme(), "mise_a_jour": DERNIERE_MISE_A_JOUR}
 
 
 @regles.get("/regles")

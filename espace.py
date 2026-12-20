@@ -158,6 +158,7 @@ MENU_LATERAL = [
             ],
             bientot=False,
         ),
+        _lien("Vos données", "/mes-donnees", "document", connecte=True),
         _page(
             "langue", "Langue", "globe",
             "PromptHub est en français pour l'instant.",

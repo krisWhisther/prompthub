@@ -31,6 +31,7 @@ from regles import enregistrer_regles
 from tableau_bord import enregistrer_tableau_bord
 from signalements import enregistrer_signalements
 from assistance import enregistrer_assistance
+from donnees_membre import enregistrer_donnees
 
 DOSSIER = Path(__file__).resolve().parent
 CHEMIN_BASE = DOSSIER / "prompthub.db"
@@ -2115,6 +2116,8 @@ enregistrer_tableau_bord(app)
 enregistrer_signalements(app)
 # L'Espace Assistance (Vos signalements) et la page « À propos » vivent dans assistance.py.
 enregistrer_assistance(app)
+# « Vos données » et la fermeture d'un compte en deux temps (30 jours) vivent dans donnees_membre.py.
+enregistrer_donnees(app)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5050)

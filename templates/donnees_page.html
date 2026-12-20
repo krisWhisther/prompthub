@@ -1,0 +1,55 @@
+{% extends "tb_base.html" %}
+{% from "_tb_composants.html" import ic, ligne, date with context %}
+{# « Vos données » : télécharger une copie de tout ce que PromptHub garde sur le membre (donnees_membre.py).
+   Marche aussi pour un compte suspendu, banni ou fermé (en-tête réduit). #}
+{% block titre %}Vos données{% endblock %}
+{% block entete %}{{ titre_page }}{% endblock %}
+
+{% block contenu %}
+
+<section class="dm-intro">
+    <p class="tb-statut-avatar tb-fonction-icone"><span class="tb-statut-marque tb-grand" data-ton="succes">{{ ic("base") }}</span></p>
+    <h2 class="tb-titre-page tb-centre">Télécharger vos données</h2>
+    {% if ferme %}
+    <p class="tb-chapeau tb-centre">
+        Ton compte a été fermé le {{ date(ferme.supprime_le, ferme.supprime_le|heure_fr, "heure") }}.
+        Tu peux télécharger ton archive jusqu'au {{ date(ferme.purge_le, ferme.purge_le|heure_fr, "heure") }} : après cette date, ton compte et ton archive sont effacés définitivement.
+    </p>
+    {% if archive and archive.email_envoye == 1 %}
+    <p class="tb-petit tb-centre">Un lien pour télécharger ces mêmes données t'a aussi été envoyé par e-mail.</p>
+    {% endif %}
+    {% else %}
+    <p class="tb-chapeau tb-centre">Reçois une copie de tout ce que PromptHub garde sur toi, dans un fichier ZIP que tu peux lire sans connexion.</p>
+    {% endif %}
+</section>
+
+<section class="tb-bloc">
+    <h2 class="tb-section-titre">Ce que contient l'archive</h2>
+    <div class="tb-liste">
+        {{ ligne("", "utilisateur", "Ton compte et ton profil", "Pseudo, nom, adresse e-mail et informations de profil") }}
+        {{ ligne("", "prompt", "Tes prompts", "Publiés, favoris, notes données et commentaires") }}
+        {{ ligne("", "video", "Tes vidéos", "Celles de ton profil") }}
+        {{ ligne("", "commentaire", "Tes conversations entières", "Les messages des autres membres y figurent aussi, avec les images") }}
+        {{ ligne("", "alerte", "La modération", "Décisions reçues, demandes d'examen et signalements envoyés") }}
+        {{ ligne("", "historique", "Ton historique d'activité", "Connexions et actions, avec les adresses IP des 90 derniers jours") }}
+    </div>
+    <p class="tb-petit">Le fichier <strong>lisez-moi.html</strong> de l'archive se lit dans un navigateur ; <strong>donnees.json</strong> contient les mêmes informations pour un autre logiciel.</p>
+</section>
+
+<section class="tb-bloc">
+    <form class="tb-formulaire dm-formulaire" id="dm-formulaire" method="post" action="/mes-donnees/telecharger">
+        {% if a_mot_de_passe %}
+        <label for="dm-mot-de-passe">Ton mot de passe</label>
+        <input id="dm-mot-de-passe" class="dm-champ" type="password" name="mot_de_passe" autocomplete="current-password" maxlength="200" required>
+        {% else %}
+        <label class="dm-case"><input id="dm-confirmation" type="checkbox" name="confirmation" value="oui" required> Je confirme que c'est bien moi</label>
+        {% endif %}
+        <p id="dm-erreur" class="tb-erreur" role="alert">{{ erreur }}</p>
+        <p class="tb-actions">
+            <button id="dm-telecharger" class="tb-bouton tb-bouton-principal tb-bouton-large" type="submit"{% if restant == 0 %} disabled{% endif %}>Télécharger vos données</button>
+        </p>
+        <p class="tb-petit tb-centre">Tu peux le faire {{ par_jour }} fois par jour : il t'en reste {{ restant }} aujourd'hui.</p>
+    </form>
+</section>
+
+{% endblock %}

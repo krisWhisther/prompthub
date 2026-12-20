@@ -448,7 +448,7 @@ def ouvrir_conversation_privee():
         return jsonify({"erreur": "Tu ne peux pas t'écrire à toi-même."}), 400
 
     db = get_db()
-    if db.execute("SELECT 1 FROM utilisateurs WHERE id = ?", (autre_id,)).fetchone() is None:
+    if db.execute("SELECT 1 FROM utilisateurs WHERE id = ? AND supprime_le IS NULL", (autre_id,)).fetchone() is None:
         return jsonify({"erreur": "Ce membre n'existe pas."}), 404
 
     cle = f"{min(utilisateur_id, autre_id)}-{max(utilisateur_id, autre_id)}"
@@ -502,7 +502,7 @@ def creer_groupe():
 
     db = get_db()
     marques = ",".join("?" * len(autres))
-    existants = db.execute(f"SELECT id FROM utilisateurs WHERE id IN ({marques})", autres).fetchall()
+    existants = db.execute(f"SELECT id FROM utilisateurs WHERE id IN ({marques}) AND supprime_le IS NULL", autres).fetchall()
     if len(existants) != len(autres):
         return jsonify({"erreur": "Un des membres choisis n'existe pas."}), 400
 
@@ -581,7 +581,7 @@ def ajouter_membres(conversation_id):
         return jsonify({"erreur": f"Un groupe peut compter {MEMBRES_MAX_GROUPE} membres au maximum."}), 400
 
     marques = ",".join("?" * len(nouveaux))
-    existants = db.execute(f"SELECT id FROM utilisateurs WHERE id IN ({marques})", nouveaux).fetchall()
+    existants = db.execute(f"SELECT id FROM utilisateurs WHERE id IN ({marques}) AND supprime_le IS NULL", nouveaux).fetchall()
     if len(existants) != len(nouveaux):
         return jsonify({"erreur": "Un des membres choisis n'existe pas."}), 400
 
@@ -888,7 +888,7 @@ def lister_membres():
 
     lignes = get_db().execute(
         "SELECT id, nom_utilisateur, est_admin, derniere_vue FROM utilisateurs "
-        "WHERE id != ? AND nom_utilisateur LIKE ? ESCAPE '\\' "
+        "WHERE id != ? AND supprime_le IS NULL AND nom_utilisateur LIKE ? ESCAPE '\\' "
         "ORDER BY nom_utilisateur COLLATE NOCASE LIMIT ?",
         (session["utilisateur_id"], motif, RESULTATS_MAX_ANNUAIRE),
     ).fetchall()
@@ -914,7 +914,7 @@ def profil_membre(membre_id):
     le site (jamais son e-mail, ni son nom et prénom)."""
     db = get_db()
     membre = db.execute(
-        "SELECT id, nom_utilisateur, est_admin, cree_le, derniere_vue FROM utilisateurs WHERE id = ?",
+        "SELECT id, nom_utilisateur, est_admin, cree_le, derniere_vue FROM utilisateurs WHERE id = ? AND supprime_le IS NULL",
         (membre_id,),
     ).fetchone()
     if membre is None:

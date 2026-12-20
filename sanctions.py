@@ -18,7 +18,7 @@ Ce qu'il fait :
   la sanction pour que le membre en voie l'aperçu dans son tableau de bord ;
 - BANNIR un membre : même page, sans fin ni examen. Son e-mail et son compte de réseau social
   sont bloqués pour toute nouvelle inscription (la base ne garde qu'une empreinte) ;
-- LEVER une sanction, SUPPRIMER un compte, NOMMER ou RETIRER un administrateur ;
+- LEVER une sanction, SUPPRIMER un compte (en deux temps : voir donnees_membre.py), NOMMER ou RETIRER un administrateur ;
 - traiter les DEMANDES D'EXAMEN (« Faire appel ») envoyées par les membres : un appel accepté lève la
   sanction (pour une restriction, l'administrateur choisit les fonctionnalités rendues) mais ne remet
   JAMAIS un contenu supprimé en ligne.
@@ -55,7 +55,6 @@ from flask import Blueprint, g, jsonify, make_response, redirect, render_templat
 from werkzeug.security import check_password_hash
 
 import admin as tour
-import supprimer_compte
 from admin import api_admin_requise
 
 moderation = Blueprint("moderation", __name__)
@@ -66,6 +65,9 @@ COURRIER = None
 # Appelée quand une sanction vient d'un signalement : rappel(signalement_id, decision, sanction_id).
 # signalements.py la branche au démarrage (ce module n'importe pas signalements.py).
 RAPPEL_SIGNALEMENT = None
+# Appelée par « Supprimer le compte » : fermer_compte(membre_id, lien_base) -> {"purge_le", "email"}.
+# donnees_membre.py la branche au démarrage (ce module n'importe pas donnees_membre.py).
+FERMER_COMPTE = None
 CLE = b"prompthub"
 DOSSIER_IMAGES = Path(__file__).resolve().parent / "televersements" / "messages"
 
@@ -142,6 +144,11 @@ CHEMINS_LIBRES = (
     "/api/connexion",
     "/api/session",
     "/regles",
+    # « Vos données » (voir donnees_membre.py) : télécharger ses données reste possible quoi qu'il arrive,
+    # et la page d'un compte fermé (en attente d'effacement définitif).
+    "/mes-donnees",
+    "/compte-supprime",
+    "/donnees/",
 )
 # Chemins en plus pour un membre SUSPENDU (pas banni) : son tableau de bord, pour voir ce qui lui est
 # reproché et faire appel, et le centre d'aide.
@@ -372,6 +379,13 @@ def inscription_interdite(email=None, fournisseur=None, identifiant_externe=None
         return False
     tour.journaliser("inscription_bloquee", nom="(inconnu)", detail=tour.masquer(email) if email else f"compte {fournisseur}")
     return True
+
+
+def compte_ferme(utilisateur_id):
+    """La ligne (supprime_le, purge_le) si le compte a été fermé par un administrateur (il sera effacé pour de bon
+    à la date purge_le : voir donnees_membre.py), sinon None."""
+    ligne = tour.db().execute("SELECT supprime_le, purge_le FROM utilisateurs WHERE id = ?", (utilisateur_id,)).fetchone()
+    return ligne if ligne is not None and ligne["supprime_le"] else None
 
 
 def sanction_bloquante(utilisateur_id):
@@ -649,7 +663,7 @@ def droits_sur(acteur, cible):
 
 def trouver_cible(membre_id):
     return tour.db().execute(
-        "SELECT id, nom_utilisateur, email, email_verifie, est_admin, fournisseur, identifiant_externe "
+        "SELECT id, nom_utilisateur, email, email_verifie, est_admin, fournisseur, identifiant_externe, supprime_le "
         "FROM utilisateurs WHERE id = ?",
         (membre_id,),
     ).fetchone()
@@ -694,6 +708,8 @@ def preparer(membre_id, droit):
     droits, raison = droits_sur(g.membre_admin, cible)
     if not droits[droit]:
         return None, (jsonify({"erreur": raison or "Tu n'as pas le droit de faire cela."}), 403)
+    if cible["supprime_le"] and droit != "supprimer":
+        return None, (jsonify({"erreur": "Ce compte est fermé : il sera effacé définitivement à la fin des 30 jours."}), 409)
     return cible, None
 
 
@@ -705,19 +721,29 @@ def garde_des_sanctions():
     """Lit l'état réel du compte en base (pas ce que la session croit) :
     - un compte supprimé est déconnecté ;
     - les droits d'administrateur sont toujours ceux de la base ;
-    - un compte suspendu ou banni n'ouvre plus que sa page « Compte suspendu »."""
+    - un compte suspendu ou banni n'ouvre plus que sa page « Compte suspendu » ;
+    - un compte fermé (en attente d'effacement) n'ouvre plus que sa page « Compte supprimé »."""
     if request.endpoint in (None, "static") or request.path == "/favicon.ico":
         return None
     identifiant = session.get("utilisateur_id")
     if not identifiant:
         return None
-    ligne = tour.db().execute("SELECT est_admin FROM utilisateurs WHERE id = ?", (identifiant,)).fetchone()
+    ligne = tour.db().execute("SELECT est_admin, supprime_le FROM utilisateurs WHERE id = ?", (identifiant,)).fetchone()
     if ligne is None:
         session.clear()
+        # Le compte n'existe plus : ce n'est pas une « déconnexion » à noter dans le journal (son numéro peut
+        # être réattribué à un futur inscrit).
+        g.admin_membre_avant = (None, None)
         return None
     est_admin = bool(ligne["est_admin"])
     if session.get("est_admin") != est_admin:
         session["est_admin"] = est_admin
+    if ligne["supprime_le"]:
+        if request.path.startswith(CHEMINS_LIBRES):
+            return None
+        if request.method == "GET" and not request.path.startswith(("/api/", "/ws/")):
+            return redirect("/compte-supprime")
+        return jsonify({"erreur": "Ce compte a été fermé.", "compte_ferme": True}), 403
     bloquante = sanction_bloquante(identifiant)
     if bloquante is None:
         return refus_si_fonction_restreinte(identifiant)
@@ -759,6 +785,8 @@ def page_compte_suspendu():
     identifiant = session.get("utilisateur_id")
     if not identifiant:
         return redirect("/connexion")
+    if compte_ferme(identifiant) is not None:
+        return redirect("/compte-supprime")
     sanction = sanction_bloquante(identifiant)
     if sanction is None:
         return redirect("/")
@@ -850,7 +878,18 @@ def api_moderation_membre(membre_id):
         if s["type"] == "restriction" and s["active"]
     ]
     bloquante = sanction_bloquante(membre_id)
-    if bloquante is None:
+    ferme = compte_ferme(membre_id)
+    if ferme is not None:
+        archive = tour.db().execute("SELECT email_envoye, telechargements FROM archives_donnees WHERE utilisateur_id = ? ORDER BY id DESC LIMIT 1", (membre_id,)).fetchone()
+        statut = {
+            "etat": "en_suppression",
+            "supprime_le": ferme["supprime_le"],
+            "purge_le": ferme["purge_le"],
+            "email_envoye": archive["email_envoye"] if archive is not None else None,
+            "telechargements": archive["telechargements"] if archive is not None else 0,
+            "a_un_email": bool(cible["email"]),
+        }
+    elif bloquante is None:
         statut = {"etat": "actif"}
     elif bloquante["type"] == "bannissement":
         statut = {"etat": "banni", "sanction_id": bloquante["id"]}
@@ -889,7 +928,9 @@ def api_etats():
         attente = tour.db().execute(
             "SELECT 1 FROM examens WHERE utilisateur_id = ? AND statut = 'attente' LIMIT 1", (identifiant,)
         ).fetchone()
-        if bloquante is not None or attente is not None:
+        if compte_ferme(identifiant) is not None:
+            etats[str(identifiant)] = {"etat": "en_suppression", "examen": False}
+        elif bloquante is not None or attente is not None:
             etats[str(identifiant)] = {
                 "etat": "banni" if bloquante is not None and bloquante["type"] == "bannissement" else ("suspendu" if bloquante is not None else "actif"),
                 "examen": attente is not None,
@@ -1320,45 +1361,33 @@ def images_a_effacer(base, utilisateur_id):
 @moderation.post("/api/admin/membres/<int:membre_id>/supprimer")
 @api_admin_requise
 def api_supprimer_membre(membre_id):
+    """Ferme le compte en deux temps (voir donnees_membre.py) : tout de suite, ses données sont effacées du site
+    et le membre reçoit par e-mail un lien pour télécharger une archive ; 30 jours plus tard, le compte et
+    l'archive sont effacés pour de bon."""
     donnees = tour.lire_json(request)
     cible, erreur = preparer(membre_id, "supprimer")
     if erreur:
         return erreur
+    if cible["supprime_le"]:
+        return jsonify({"erreur": "Ce compte est déjà fermé : il sera effacé définitivement à la fin des 30 jours."}), 409
     if donnees.get("confirmation") != cible["nom_utilisateur"]:
         return jsonify({"erreur": "Retape exactement le pseudo du membre pour confirmer."}), 400
     refus = verifier_mot_de_passe(g.membre_admin, donnees)
     if refus:
         return refus
+    if FERMER_COMPTE is None:
+        return jsonify({"erreur": "La fermeture de compte n'est pas branchée (voir enregistrer_donnees dans app.py)."}), 500
 
-    base = sqlite3.connect(tour.CHEMIN_BASE, timeout=10)
-    base.row_factory = sqlite3.Row
     try:
-        tables = supprimer_compte.tables_existantes(base)
-        # Un groupe dont il est le seul administrateur passe au membre le plus ancien.
-        for groupe in supprimer_compte.groupes_sans_autre_admin(base, membre_id):
-            successeur = base.execute(
-                "SELECT utilisateur_id FROM membres_conversation WHERE conversation_id = ? AND utilisateur_id != ? "
-                "ORDER BY rejoint_le, utilisateur_id LIMIT 1",
-                (groupe["id"], membre_id),
-            ).fetchone()
-            base.execute(
-                "UPDATE membres_conversation SET role = 'admin' WHERE conversation_id = ? AND utilisateur_id = ?",
-                (groupe["id"], successeur[0]),
-            )
-        images = images_a_effacer(base, membre_id)
-        supprimer_compte.supprimer(base, membre_id, tables)
-        base.commit()
-    finally:
-        base.close()
-    fermer_connexions_directes(membre_id)
-    for nom in images:
-        try:
-            (DOSSIER_IMAGES / Path(nom).name).unlink()
-        except OSError:
-            pass
-    # Pas de cible_id : le numéro du compte supprimé peut être réattribué à un futur inscrit.
-    tour.journaliser("membre_supprime", detail=cible["nom_utilisateur"])
-    return jsonify({"ok": True})
+        resultat = FERMER_COMPTE(membre_id, request.host_url)
+    except Exception as erreur:
+        statut = getattr(erreur, "statut", None)
+        if statut is None:
+            raise
+        return jsonify({"erreur": erreur.message}), statut
+    # Pas de cible_id : le numéro du compte peut être réattribué à un futur inscrit une fois le compte effacé.
+    tour.journaliser("membre_ferme", detail=cible["nom_utilisateur"])
+    return jsonify({"ok": True, "purge_le": resultat["purge_le"], "email": resultat["email"]})
 
 
 # ============================================================
